@@ -1,0 +1,201 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+
+import { StatusMessage } from '@/components/status-message';
+import { CATEGORY_META } from '@/data/habit-categories';
+import { useAuthContext } from '@/contexts/auth-context';
+import { useCompletionsContext } from '@/contexts/completions-context';
+import { useFavorites } from '@/hooks/use-favorites';
+import { useHabit } from '@/hooks/use-habit';
+import { useProfile } from '@/hooks/use-profile';
+import type { HabitCategory } from '@/models/habit';
+
+export default function HabitDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { state } = useHabit(id);
+  const { authState } = useAuthContext();
+  const { state: profileState, update: updateProfile } = useProfile();
+  const { addCompletion } = useCompletionsContext();
+  const { isFavorite, getFavoriteId, add: addFav, remove: removeFav } = useFavorites();
+
+  if (state.status === 'loading') return <StatusMessage type="loading" />;
+  if (state.status === 'notFound') {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.notFound}>
+          <Text style={styles.notFoundText}>Quest not found</Text>
+          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+            <Text style={styles.backBtnText}>Go back</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const habit = state.data;
+  const meta = CATEGORY_META[habit.category as HabitCategory];
+  const fav = isFavorite(habit.id);
+  const favId = getFavoriteId(habit.id);
+  const isAuthenticated = authState.status === 'authenticated';
+
+  const handleToggleFav = async () => {
+    if (!isAuthenticated) { router.push('/auth/login'); return; }
+    if (fav && favId) await removeFav(favId);
+    else await addFav({ id: habit.id, name: habit.name, category: habit.category, xpReward: habit.xpReward });
+  };
+
+  const handleComplete = async () => {
+    if (!isAuthenticated) { router.push('/auth/login'); return; }
+    const user = (authState as Extract<typeof authState, { status: 'authenticated' }>).user;
+    const profile = profileState.status === 'success' ? profileState.data : null;
+    await addCompletion({
+      userId: user.uid,
+      username: profile?.username ?? user.email ?? 'Anonymous',
+      habitId: habit.id,
+      habitName: habit.name,
+      habitCategory: habit.category,
+      xpEarned: habit.xpReward,
+      completedAt: new Date().toISOString(),
+    });
+    if (profile) {
+      await updateProfile({ totalXp: profile.totalXp + habit.xpReward });
+    }
+    router.back();
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.topBar}>
+          <Pressable style={styles.backBtn} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={20} color="#F1F1F1" />
+          </Pressable>
+          <Pressable style={styles.favBtn} onPress={handleToggleFav}>
+            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? '#E74C3C' : '#6B7280'} />
+          </Pressable>
+        </View>
+
+        <LinearGradient
+          colors={[meta.bgColor, 'transparent']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroGradient}
+        >
+          <View style={styles.categoryRow}>
+            <Ionicons name="barbell-outline" size={14} color={meta.color} />
+            <Text style={[styles.categoryLabel, { color: meta.color }]}>
+              {meta.label.toUpperCase()}
+            </Text>
+          </View>
+          <Text style={styles.habitName}>{habit.name}</Text>
+        </LinearGradient>
+
+        <View style={styles.statsRow}>
+          <StatCard icon="flash" label="XP Reward" value={`+${habit.xpReward} XP`} color="#F39C12" />
+          {habit.duration != null && (
+            <StatCard icon="time-outline" label="Duration" value={`${habit.duration} min`} color="#2980B9" />
+          )}
+          <StatCard icon="barbell-outline" label="Difficulty" value={habit.difficulty.toUpperCase()} color={meta.color} />
+        </View>
+
+        {habit.description !== '' && (
+          <View style={styles.descCard}>
+            <Text style={styles.descTitle}>DESCRIPTION</Text>
+            <Text style={styles.descText}>{habit.description}</Text>
+          </View>
+        )}
+
+        <Pressable style={styles.completeBtn} onPress={handleComplete}>
+          <Ionicons name="checkmark-circle" size={20} color="#000" />
+          <Text style={styles.completeBtnText}>
+            {isAuthenticated ? 'Complete Quest' : 'Sign in to Complete'}
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function StatCard({ icon, label, value, color }: { icon: string; label: string; value: string; color: string }) {
+  return (
+    <View style={styles.statCard}>
+      <Ionicons name={icon as never} size={18} color={color} />
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#0A0A14' },
+  scroll: { padding: 20, gap: 20, paddingBottom: 48 },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#161622',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  favBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#161622',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  heroGradient: { borderRadius: 16, padding: 24, gap: 10 },
+  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  categoryLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
+  habitName: { fontSize: 26, fontWeight: '900', color: '#F1F1F1', lineHeight: 32 },
+  statsRow: { flexDirection: 'row', gap: 10 },
+  statCard: {
+    flex: 1,
+    backgroundColor: '#161622',
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
+  statValue: { fontSize: 13, fontWeight: '800', color: '#F1F1F1', textAlign: 'center' },
+  statLabel: { fontSize: 10, color: '#4B5563', textTransform: 'uppercase', letterSpacing: 0.8 },
+  descCard: {
+    backgroundColor: '#161622',
+    borderRadius: 14,
+    padding: 18,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
+  descTitle: { fontSize: 10, fontWeight: '800', color: '#4B5563', letterSpacing: 1.5 },
+  descText: { fontSize: 14, color: '#8A8FA8', lineHeight: 22 },
+  completeBtn: {
+    backgroundColor: '#F39C12',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingVertical: 16,
+    borderRadius: 14,
+    shadowColor: '#F39C12',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  completeBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  notFoundText: { fontSize: 18, fontWeight: '700', color: '#F1F1F1' },
+  backBtnText: { fontSize: 14, color: '#F39C12' },
+});

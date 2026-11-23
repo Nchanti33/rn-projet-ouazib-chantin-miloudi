@@ -1,0 +1,273 @@
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+
+import { StatusMessage } from '@/components/status-message';
+import { useAuthContext } from '@/contexts/auth-context';
+import { useFavorites } from '@/hooks/use-favorites';
+import { useProfile } from '@/hooks/use-profile';
+import { CATEGORY_META } from '@/data/habit-categories';
+import { getLevel, getLevelProgress, getXpToNextLevel } from '@/models/user-profile';
+import { MaxContentWidth } from '@/constants/theme';
+
+const NAV_BAR_HEIGHT = 72;
+
+export default function ProfileScreen() {
+  const { authState, signOut } = useAuthContext();
+  const { state: profileState, update } = useProfile();
+  const { state: favState, remove: removeFav } = useFavorites();
+  const [editing, setEditing] = useState(false);
+  const [bio, setBio] = useState('');
+
+  if (authState.status === 'loading') return <StatusMessage type="loading" />;
+
+  if (authState.status === 'guest') {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.guestContainer}>
+          <Ionicons name="person-circle-outline" size={80} color="#4B5563" />
+          <Text style={styles.guestTitle}>Not logged in</Text>
+          <Text style={styles.guestText}>Sign in to track your quests and XP</Text>
+          <Pressable style={styles.btn} onPress={() => router.push('/auth/login')}>
+            <Text style={styles.btnText}>Sign In</Text>
+          </Pressable>
+          <Pressable style={[styles.btn, styles.btnOutline]} onPress={() => router.push('/auth/register')}>
+            <Text style={[styles.btnText, { color: '#F39C12' }]}>Create Account</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (profileState.status === 'loading') return <StatusMessage type="loading" />;
+  if (profileState.status === 'error') return <StatusMessage type="empty" />;
+  if (profileState.status === 'notFound') return <StatusMessage type="empty" />;
+
+  const profile = profileState.status === 'success' ? profileState.data : null;
+  if (!profile) return null;
+
+  const level = getLevel(profile.totalXp);
+  const progress = getLevelProgress(profile.totalXp);
+  const xpToNext = getXpToNextLevel(profile.totalXp);
+  const favorites = favState.status === 'success' ? favState.data : [];
+
+  const handleSaveBio = async () => {
+    await update({ bio });
+    setEditing(false);
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView
+        style={styles.inner}
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{profile.username[0]?.toUpperCase() ?? '?'}</Text>
+          </View>
+          <View style={styles.headerInfo}>
+            <Text style={styles.username}>{profile.username}</Text>
+            <Text style={styles.email}>{profile.email}</Text>
+          </View>
+          <Pressable style={styles.logoutBtn} onPress={signOut}>
+            <Ionicons name="log-out-outline" size={20} color="#6B7280" />
+          </Pressable>
+        </View>
+
+        <View style={styles.xpCard}>
+          <View style={styles.levelRow}>
+            <View style={styles.levelBadge}>
+              <Text style={styles.levelText}>LVL {level}</Text>
+            </View>
+            <Text style={styles.xpTotal}>{profile.totalXp} XP total</Text>
+          </View>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` as unknown as number }]} />
+          </View>
+          <Text style={styles.xpSubtext}>{xpToNext} XP to level {level + 1}</Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>BIO</Text>
+          {editing ? (
+            <View style={styles.bioEdit}>
+              <TextInput
+                style={styles.bioInput}
+                value={bio}
+                onChangeText={setBio}
+                placeholder="Tell your story..."
+                placeholderTextColor="#4B5563"
+                multiline
+                autoFocus
+              />
+              <View style={styles.bioActions}>
+                <Pressable style={styles.saveBtn} onPress={handleSaveBio}>
+                  <Text style={styles.saveBtnText}>Save</Text>
+                </Pressable>
+                <Pressable onPress={() => setEditing(false)}>
+                  <Text style={styles.cancelText}>Cancel</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable
+              style={styles.bioDisplay}
+              onPress={() => { setBio(profile.bio ?? ''); setEditing(true); }}
+            >
+              <Text style={styles.bioText}>
+                {profile.bio ?? 'Tap to add a bio...'}
+              </Text>
+              <Ionicons name="pencil-outline" size={14} color="#4B5563" />
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>SAVED QUESTS ({favorites.length})</Text>
+          {favorites.length === 0 ? (
+            <Text style={styles.emptyFavText}>
+              No saved quests yet — tap the heart on any quest to save it.
+            </Text>
+          ) : (
+            favorites.map((fav) => {
+              const meta = CATEGORY_META[fav.habitCategory];
+              return (
+                <View key={fav.id} style={styles.favRow}>
+                  <View style={[styles.favDot, { backgroundColor: meta.color }]} />
+                  <View style={styles.favInfo}>
+                    <Text style={styles.favName}>{fav.habitName}</Text>
+                    <Text style={[styles.favCat, { color: meta.color }]}>{meta.label}</Text>
+                  </View>
+                  <View style={styles.favRight}>
+                    <Text style={styles.favXp}>+{fav.xpReward} XP</Text>
+                    <Pressable onPress={() => removeFav(fav.id)} style={styles.removeFav}>
+                      <Ionicons name="heart-dislike-outline" size={16} color="#6B7280" />
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'web' ? NAV_BAR_HEIGHT : 0,
+    backgroundColor: '#0A0A14',
+  },
+  inner: { flex: 1, width: '100%', maxWidth: MaxContentWidth },
+  scroll: { padding: 18, gap: 20, paddingBottom: 48 },
+  guestContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
+  guestTitle: { fontSize: 22, fontWeight: '800', color: '#F1F1F1' },
+  guestText: { fontSize: 14, color: '#6B7280', textAlign: 'center' },
+  btn: {
+    backgroundColor: '#F39C12',
+    paddingHorizontal: 32,
+    paddingVertical: 14,
+    borderRadius: 12,
+    width: '100%',
+    alignItems: 'center',
+  },
+  btnOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: '#F39C12' },
+  btnText: { fontSize: 15, fontWeight: '700', color: '#000' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(243,156,18,0.15)',
+    borderWidth: 2,
+    borderColor: '#F39C12',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 24, fontWeight: '800', color: '#F39C12' },
+  headerInfo: { flex: 1 },
+  username: { fontSize: 18, fontWeight: '800', color: '#F1F1F1' },
+  email: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  logoutBtn: { padding: 8 },
+  xpCard: {
+    backgroundColor: '#161622',
+    borderRadius: 14,
+    padding: 18,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(243,156,18,0.2)',
+  },
+  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  levelBadge: {
+    backgroundColor: 'rgba(243,156,18,0.15)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(243,156,18,0.4)',
+  },
+  levelText: { fontSize: 13, fontWeight: '800', color: '#F39C12', letterSpacing: 1 },
+  xpTotal: { fontSize: 13, color: '#6B7280' },
+  progressBar: {
+    height: 8,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressFill: { height: '100%', backgroundColor: '#F39C12', borderRadius: 4 },
+  xpSubtext: { fontSize: 11, color: '#6B7280' },
+  section: {
+    backgroundColor: '#161622',
+    borderRadius: 14,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+  },
+  sectionTitle: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#4B5563',
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+  },
+  bioDisplay: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  bioText: { flex: 1, fontSize: 14, color: '#8A8FA8', lineHeight: 20 },
+  bioEdit: { gap: 10 },
+  bioInput: {
+    color: '#F1F1F1',
+    fontSize: 14,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 8,
+    padding: 12,
+    minHeight: 80,
+    textAlignVertical: 'top',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  bioActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  saveBtn: {
+    backgroundColor: '#F39C12',
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  saveBtnText: { fontSize: 13, fontWeight: '700', color: '#000' },
+  cancelText: { fontSize: 13, color: '#6B7280' },
+  emptyFavText: { fontSize: 13, color: '#4B5563', lineHeight: 20 },
+  favRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  favDot: { width: 8, height: 8, borderRadius: 4 },
+  favInfo: { flex: 1 },
+  favName: { fontSize: 14, fontWeight: '600', color: '#F1F1F1' },
+  favCat: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  favRight: { alignItems: 'flex-end', gap: 4 },
+  favXp: { fontSize: 12, fontWeight: '700', color: '#F39C12' },
+  removeFav: { padding: 2 },
+});
