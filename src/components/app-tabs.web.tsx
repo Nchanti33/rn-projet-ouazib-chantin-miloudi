@@ -1,115 +1,126 @@
+import React, { type ComponentProps } from 'react';
 import {
-  Tabs,
   TabList,
-  TabTrigger,
   TabSlot,
-  TabTriggerSlotProps,
-  TabListProps,
+  TabTrigger,
+  Tabs,
+  type TabListProps,
+  type TabTriggerSlotProps,
 } from 'expo-router/ui';
-import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet } from 'react-native';
+import { type Href } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 
-import { ExternalLink } from './external-link';
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 export default function AppTabs() {
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
-        <CustomTabList>
-          <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
+        <WebNavBar>
+          <TabTrigger name="index" href={'/' as Href} asChild>
+            <NavButton icon="skull-outline">Quests</NavButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+          <TabTrigger name="leaderboard" href="/leaderboard" asChild>
+            <NavButton icon="trophy-outline">Scores</NavButton>
           </TabTrigger>
-        </CustomTabList>
+          <TabTrigger name="profile" href="/profile" asChild>
+            <NavButton icon="person-outline">Profile</NavButton>
+          </TabTrigger>
+        </WebNavBar>
       </TabList>
     </Tabs>
   );
 }
 
-export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+function NavButton({
+  children,
+  icon,
+  isFocused,
+  ref: _ref,
+  ...props
+}: TabTriggerSlotProps & { icon: IoniconName }) {
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
-      <ThemedView
-        type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
-          {children}
-        </ThemedText>
-      </ThemedView>
+    <Pressable
+      {...(props as React.ComponentProps<typeof Pressable>)}
+      style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}
+    >
+      <Ionicons name={icon} size={15} color={isFocused ? '#F39C12' : '#6B7280'} />
+      <Text style={[styles.navBtnText, { color: isFocused ? '#F1F1F1' : '#6B7280' }]}>
+        {children}
+      </Text>
     </Pressable>
   );
 }
 
-export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-
+function WebNavBar(props: TabListProps) {
   return (
-    <View {...props} style={styles.tabListContainer}>
-      <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
-        </ThemedText>
-
-        {props.children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
-      </ThemedView>
+    <View style={styles.navBarOuter}>
+      <View style={styles.navBarInner}>
+        <View style={styles.brand}>
+          <Ionicons name="flame" size={18} color="#F39C12" />
+          <Text style={styles.brandText}>QuestLog</Text>
+        </View>
+        <View style={styles.navLinks}>{props.children}</View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tabListContainer: {
+  navBarOuter: {
     position: 'absolute',
-    width: '100%',
-    padding: Spacing.three,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  innerContainer: {
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 100,
+    paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.five,
-    borderRadius: Spacing.five,
+    alignItems: 'center',
+  },
+  navBarInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexGrow: 1,
-    gap: Spacing.two,
+    backgroundColor: '#161622',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    width: '100%',
     maxWidth: MaxContentWidth,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-  brandText: {
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
     marginRight: 'auto',
   },
-  pressed: {
-    opacity: 0.7,
+  brandText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#F1F1F1',
+    letterSpacing: 1,
   },
-  tabButtonView: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-  },
-  externalPressable: {
+  navLinks: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
+    gap: Spacing.two,
   },
+  navBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+  },
+  navBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  pressed: { opacity: 0.7 },
 });

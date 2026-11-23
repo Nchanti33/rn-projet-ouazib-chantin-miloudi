@@ -1,56 +1,87 @@
-# Welcome to your Expo app 👋
+# QuestLog — RPG Habit Tracker
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A gamified habit tracker built with React Native / Expo. Complete daily habits to earn XP, level up your character, and compete on the leaderboard.
 
-## Get started
+**Team:** Ouazib · Chantin · Miloudi  
+**Course:** React Native — Chris CHEVALIER
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Stack
 
-2. Start the app
+- **React Native 0.88 / Expo SDK 58 / React 19**
+- **Expo Router** — file-based navigation (Stack + Tabs + dynamic routes)
+- **Firebase** — Auth (email/password) + Firestore (3 collections)
+- **Wger API** — exercise data as habit source
+- **expo-linear-gradient** — card & hero gradients
+- **react-native-reanimated v4** — spring animations
+- **@expo/vector-icons** (Ionicons)
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## Architecture — MVC
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/
+├── app/           # Screens only — no fetch, no Firebase
+│   ├── _layout.tsx          # Root Stack + Providers
+│   ├── (tabs)/
+│   │   ├── _layout.tsx      # Tab navigator
+│   │   ├── index.tsx        # Quest Board (Part A)
+│   │   ├── leaderboard.tsx  # Scores (Part C)
+│   │   └── profile.tsx      # Profile (Part B)
+│   ├── habits/[id].tsx      # Quest detail (dynamic route)
+│   └── auth/
+│       ├── login.tsx
+│       └── register.tsx
+├── models/        # Types + pure functions (no side effects)
+├── services/      # All Firebase / API calls
+├── hooks/         # State management per feature
+├── contexts/      # Shared state (Auth, Completions)
+└── components/    # Reusable UI
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+---
 
-### Other setup steps
+## Firebase Collections
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Collection    | Purpose                   | CRUD Part |
+|---------------|---------------------------|-----------|
+| `favorites`   | User's saved quests       | A         |
+| `profiles`    | XP, level, bio per user   | B         |
+| `completions` | Quest completion log      | C         |
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## Setup
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+1. Clone the repo
+2. `npm install`
+3. Copy `.env.example` to `.env` and fill in your Firebase credentials
+4. `npx expo start`
 
-## Join the community
+### Firebase setup
+- Enable **Email/Password** auth in Firebase Console → Authentication → Sign-in method
+- Create Firestore database in production mode
 
-Join our community of developers creating universal apps.
+---
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Features
+
+### Part A — Favorites (CRUD)
+- Browse habits from the Wger exercise API
+- Tap a habit card to open the detail screen
+- Toggle the heart icon to add/remove from favorites
+- Filter by category or search by name
+
+### Part B — Profile (CRUD)
+- Register / sign in with Firebase Auth
+- Profile shows avatar, current level, XP progress bar
+- Edit bio saved to Firestore profiles collection
+- Delete account clears Firestore profile
+
+### Part C — Leaderboard (shared context + SectionList)
+- Lists all quest completions grouped by date (Today / Yesterday / This Week / Earlier)
+- Uses CompletionsContext shared across profile + leaderboard screens
+- Refreshes automatically every time the tab gains focus (useFocusEffect)
+- Completing a quest from the detail screen updates both the leaderboard and profile XP in real time

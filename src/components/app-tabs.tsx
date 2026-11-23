@@ -1,32 +1,50 @@
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
+import { type ComponentProps } from 'react';
+import { type ColorValue } from 'react-native';
+import { Tabs } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 
-import { Colors } from '@/constants/theme';
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+function TabIcon({ name, color }: { name: IoniconName; color: ColorValue }) {
+  return <Ionicons name={name} size={22} color={(color ?? '#4B5563') as string} />;
+}
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: '#0A0A14',
+          borderTopColor: 'rgba(255,255,255,0.08)',
+          borderTopWidth: 1,
+        },
+        tabBarActiveTintColor: '#F39C12',
+        tabBarInactiveTintColor: '#4B5563',
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Quests',
+          tabBarIcon: ({ color }) => <TabIcon name="skull-outline" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="leaderboard"
+        options={{
+          title: 'Scores',
+          tabBarIcon: ({ color }) => <TabIcon name="trophy-outline" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color }) => <TabIcon name="person-outline" color={color} />,
+        }}
+      />
+    </Tabs>
   );
 }
