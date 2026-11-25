@@ -61,6 +61,11 @@ export function HabitCard({ habit, onPress }: Props) {
             <Text style={[styles.categoryLabel, { color: meta.color }]}>
               {meta.label.toUpperCase()}
             </Text>
+            {habit.ownerId && (
+              <View style={styles.mineBadge}>
+                <Text style={styles.mineText}>MY QUEST</Text>
+              </View>
+            )}
           </View>
 
           <Text style={styles.name} numberOfLines={2}>
@@ -124,6 +129,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 1.4,
   },
+  mineBadge: {
+    marginLeft: 'auto',
+    backgroundColor: 'rgba(243,156,18,0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  mineText: { fontSize: 9, fontWeight: '800', color: '#F39C12', letterSpacing: 1 },
   name: {
     fontSize: 16,
     fontWeight: '800',

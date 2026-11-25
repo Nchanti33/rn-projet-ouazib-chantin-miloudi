@@ -20,7 +20,23 @@ export type Habit = {
   /** Stat points granted when the quest is completed. */
   statGains: StatGains;
   duration?: number;
+  /** Set only on habits created by a user (stored in Firestore). */
+  ownerId?: string;
 };
+
+/** Data the user fills in when creating / editing their own habit. */
+export type HabitInput = {
+  name: string;
+  description: string;
+  category: HabitCategory;
+  difficulty: HabitDifficulty;
+  duration?: number;
+};
+
+/** API (wger) habits have numeric ids; user-created ones use Firestore ids. */
+export function isCustomHabitId(id: string): boolean {
+  return !/^\d+$/.test(id);
+}
 
 export type HabitFilters = {
   search: string;

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchHabit } from '@/services/habit-service';
+import { fetchCustomHabit } from '@/services/custom-habit-service';
+import { isCustomHabitId } from '@/models/habit';
 import type { Habit } from '@/models/habit';
 
 type HabitDetailState =
@@ -12,7 +14,7 @@ export function useHabit(id: string) {
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    fetchHabit(id)
+    (isCustomHabitId(id) ? fetchCustomHabit(id) : fetchHabit(id))
       .then((data) =>
         setState(data ? { status: 'success', data } : { status: 'notFound' })
       )
