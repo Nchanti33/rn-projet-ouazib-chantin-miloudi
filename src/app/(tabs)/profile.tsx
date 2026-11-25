@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useMemo, useState } from 'react';
 
+import { StatBars } from '@/components/stat-bars';
 import { StatusMessage } from '@/components/status-message';
 import { useAuthContext } from '@/contexts/auth-context';
 import { useCompletionsContext } from '@/contexts/completions-context';
@@ -101,6 +102,11 @@ export default function ProfileScreen() {
             <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` as unknown as number }]} />
           </View>
           <Text style={styles.xpSubtext}>{xpToNext} XP to level {level + 1}</Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>CHARACTER STATS</Text>
+          <StatBars stats={profile.stats} />
         </View>
 
         <Pressable

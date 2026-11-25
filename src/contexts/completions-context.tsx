@@ -14,7 +14,7 @@ import {
   logCompletion,
   updateCompletion,
 } from '@/services/completion-service';
-import { incrementProfileXp } from '@/services/profile-service';
+import { applyRewards } from '@/services/profile-service';
 import type { Completion, NewCompletion } from '@/models/completion';
 
 export type CompletionsState =
@@ -87,6 +87,7 @@ export function CompletionsProvider({ children }: { children: ReactNode }) {
     async (data: Omit<NewCompletion, 'userId'>) => {
       if (!userId) throw new Error('You must be signed in to complete a quest');
       const created = await logCompletion({ ...data, userId });
+      await applyRewards(userId, { xp: created.xpEarned, stats: created.statGains }, 1);
       setState((prev) =>
         prev.status === 'success' ? { ...prev, data: [created, ...prev.data] } : prev
       );
@@ -108,8 +109,10 @@ export function CompletionsProvider({ children }: { children: ReactNode }) {
   const removeCompletion = useCallback(
     async (completion: Completion) => {
       await deleteCompletion(completion.id);
-      // A cancelled quest gives its XP back
-      if (userId) await incrementProfileXp(userId, -completion.xpEarned);
+      // A cancelled quest takes its XP and stat points back
+      if (userId) {
+        await applyRewards(userId, { xp: completion.xpEarned, stats: completion.statGains }, -1);
+      }
       setState((prev) =>
         prev.status === 'success'
           ? { ...prev, data: prev.data.filter((c) => c.id !== completion.id) }

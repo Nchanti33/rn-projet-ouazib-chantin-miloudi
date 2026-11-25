@@ -24,6 +24,7 @@ function toCompletion(id: string, data: Partial<CompletionDoc>): Completion {
     habitName: data.habitName ?? 'Unknown quest',
     habitCategory: data.habitCategory ?? 'strength',
     xpEarned: data.xpEarned ?? 0,
+    statGains: data.statGains,
     completedAt: data.completedAt ?? new Date(0).toISOString(),
     note: data.note,
   };
@@ -33,6 +34,7 @@ function toCompletion(id: string, data: Partial<CompletionDoc>): Completion {
 export async function logCompletion(data: NewCompletion): Promise<Completion> {
   const payload: CompletionDoc = { ...data };
   if (payload.note === undefined) delete payload.note;
+  if (payload.statGains === undefined) delete payload.statGains;
   const ref = await addDoc(collection(db, COL), payload);
   return { id: ref.id, ...data };
 }

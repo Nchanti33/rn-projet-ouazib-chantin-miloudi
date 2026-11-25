@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { goBack } from '@/lib/navigation';
+import { StatGainChips } from '@/components/stat-gain-chips';
 import { StatusMessage } from '@/components/status-message';
 import { CATEGORY_META } from '@/data/habit-categories';
 import { useAuthContext } from '@/contexts/auth-context';
@@ -18,7 +19,7 @@ export default function HabitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state } = useHabit(id);
   const { authState } = useAuthContext();
-  const { state: profileState, update: updateProfile } = useProfile();
+  const { state: profileState } = useProfile();
   const { addCompletion } = useCompletionsContext();
   const { isFavorite, getFavoriteId, add: addFav, remove: removeFav } = useFavorites();
 
@@ -58,11 +59,9 @@ export default function HabitDetailScreen() {
       habitName: habit.name,
       habitCategory: habit.category,
       xpEarned: habit.xpReward,
+      statGains: habit.statGains,
       completedAt: new Date().toISOString(),
     });
-    if (profile) {
-      await updateProfile({ totalXp: profile.totalXp + habit.xpReward });
-    }
     goBack();
   };
 
@@ -99,6 +98,11 @@ export default function HabitDetailScreen() {
             <StatCard icon="time-outline" label="Duration" value={`${habit.duration} min`} color="#2980B9" />
           )}
           <StatCard icon="barbell-outline" label="Difficulty" value={habit.difficulty.toUpperCase()} color={meta.color} />
+        </View>
+
+        <View style={styles.descCard}>
+          <Text style={styles.descTitle}>STAT GAINS</Text>
+          <StatGainChips gains={habit.statGains} />
         </View>
 
         {habit.description !== '' && (

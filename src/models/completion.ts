@@ -1,4 +1,5 @@
 import type { HabitCategory } from './habit';
+import type { StatGains } from './stats';
 
 export type Completion = {
   id: string;
@@ -8,6 +9,8 @@ export type Completion = {
   habitName: string;
   habitCategory: HabitCategory;
   xpEarned: number;
+  /** Stat points granted, removed again if the completion is deleted. */
+  statGains?: StatGains;
   completedAt: string;
   note?: string;
 };

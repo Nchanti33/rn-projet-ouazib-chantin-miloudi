@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { User } from 'firebase/auth';
 import { login, logout, onAuthChange, register } from '@/services/auth-service';
 import { createProfile } from '@/services/profile-service';
+import { EMPTY_STATS } from '@/models/stats';
 
 type AuthState =
   | { status: 'loading' }
@@ -60,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         username,
         email,
         totalXp: 0,
+        stats: { ...EMPTY_STATS },
         createdAt: new Date().toISOString(),
       });
       setFormState({ status: 'idle' });

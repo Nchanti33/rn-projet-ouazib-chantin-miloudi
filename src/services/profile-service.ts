@@ -1,8 +1,34 @@
-import { deleteDoc, doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  type DocumentData,
+} from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { UserProfile } from '@/models/user-profile';
+import { STAT_KEYS, normalizeStats, type StatGains } from '@/models/stats';
 
 const COL = 'profiles';
+
+function toProfile(id: string, data: DocumentData): UserProfile {
+  return {
+    id,
+    username: data.username ?? 'Anonymous',
+    email: data.email ?? '',
+    totalXp: typeof data.totalXp === 'number' ? data.totalXp : 0,
+    stats: normalizeStats(data.stats),
+    bio: data.bio,
+    createdAt: data.createdAt ?? new Date(0).toISOString(),
+  };
+}
 
 export async function createProfile(uid: string, data: Omit<UserProfile, 'id'>): Promise<UserProfile> {
   await setDoc(doc(db, COL, uid), data);
@@ -12,7 +38,7 @@ export async function createProfile(uid: string, data: Omit<UserProfile, 'id'>):
 export async function fetchProfile(uid: string): Promise<UserProfile | null> {
   const snap = await getDoc(doc(db, COL, uid));
   if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() } as UserProfile;
+  return toProfile(snap.id, snap.data());
 }
 
 export async function updateProfile(uid: string, data: Partial<Omit<UserProfile, 'id'>>): Promise<void> {
@@ -23,11 +49,34 @@ export async function deleteProfile(uid: string): Promise<void> {
   await deleteDoc(doc(db, COL, uid));
 }
 
-export async function incrementProfileXp(uid: string, delta: number): Promise<void> {
+/** Top players by total XP. */
+export async function fetchLeaderboard(max = 50): Promise<UserProfile[]> {
+  const q = query(collection(db, COL), orderBy('totalXp', 'desc'), limit(max));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => toProfile(d.id, d.data()));
+}
+
+export type RewardDelta = { xp: number; stats?: StatGains };
+
+/**
+ * Adds (sign = 1) or removes (sign = -1) the XP and stat points of a quest.
+ * Uses atomic increments, but never lets a value go below zero.
+ */
+export async function applyRewards(uid: string, reward: RewardDelta, sign: 1 | -1): Promise<void> {
   const ref = doc(db, COL, uid);
   const snap = await getDoc(ref);
   if (!snap.exists()) return;
-  const current = (snap.data().totalXp as number | undefined) ?? 0;
-  // Never let the XP go below zero
-  await updateDoc(ref, { totalXp: delta < 0 && current + delta < 0 ? 0 : increment(delta) });
+  const current = toProfile(snap.id, snap.data());
+
+  const change = (value: number, delta: number) =>
+    value + delta < 0 ? 0 : increment(delta);
+
+  const updates: Record<string, unknown> = {
+    totalXp: change(current.totalXp, sign * reward.xp),
+  };
+  for (const key of STAT_KEYS) {
+    const delta = sign * (reward.stats?.[key] ?? 0);
+    if (delta !== 0) updates[`stats.${key}`] = change(current.stats[key], delta);
+  }
+  await updateDoc(ref, updates);
 }
