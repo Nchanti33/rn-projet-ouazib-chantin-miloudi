@@ -32,7 +32,7 @@ export default function RegisterScreen() {
         </View>
 
         <Text style={styles.title}>Create account</Text>
-        <Text style={styles.subtitle}>Start your RPG journey today</Text>
+        <Text style={styles.subtitle}>Start your RPG journey today !</Text>
 
         {formState.status === 'error' && (
           <Pressable style={styles.errorBox} onPress={clearError}>
