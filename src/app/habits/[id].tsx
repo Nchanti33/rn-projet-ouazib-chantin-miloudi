@@ -52,7 +52,6 @@ export default function HabitDetailScreen() {
     const user = (authState as Extract<typeof authState, { status: 'authenticated' }>).user;
     const profile = profileState.status === 'success' ? profileState.data : null;
     await addCompletion({
-      userId: user.uid,
       username: profile?.username ?? user.email ?? 'Anonymous',
       habitId: habit.id,
       habitName: habit.name,

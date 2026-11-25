@@ -1,58 +1,142 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { fetchAllCompletions, logCompletion, deleteCompletion } from '@/services/completion-service';
-import type { Completion } from '@/models/completion';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useAuthContext } from '@/contexts/auth-context';
+import {
+  deleteCompletion,
+  fetchUserCompletions,
+  logCompletion,
+  updateCompletion,
+} from '@/services/completion-service';
+import { incrementProfileXp } from '@/services/profile-service';
+import type { Completion, NewCompletion } from '@/models/completion';
+
+export type CompletionsState =
+  | { status: 'guest' }
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'success'; data: Completion[] };
 
 type CompletionsContextValue = {
+  state: CompletionsState;
+  /** Completions of the signed-in user (empty when not loaded). */
   completions: Completion[];
-  loading: boolean;
-  addCompletion: (data: Omit<Completion, 'id'>) => Promise<Completion>;
-  removeCompletion: (id: string) => Promise<void>;
+  /** True while a background refresh runs (data already on screen). */
+  refreshing: boolean;
+  addCompletion: (data: Omit<NewCompletion, 'userId'>) => Promise<Completion>;
+  editNote: (id: string, note: string) => Promise<void>;
+  removeCompletion: (completion: Completion) => Promise<void>;
   refresh: () => void;
 };
 
-const CompletionsContext = createContext<CompletionsContextValue>({
-  completions: [],
-  loading: false,
-  addCompletion: async () => { throw new Error('CompletionsProvider missing'); },
-  removeCompletion: async () => {},
-  refresh: () => {},
-});
+const CompletionsContext = createContext<CompletionsContextValue | null>(null);
 
-export function CompletionsProvider({ children }: { children: ReactNode }) {
-  const [completions, setCompletions] = useState<Completion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [reloadCount, setReloadCount] = useState(0);
-
-  useEffect(() => {
-    fetchAllCompletions()
-      .then(setCompletions)
-      .catch(() => setCompletions([]))
-      .finally(() => setLoading(false));
-  }, [reloadCount]);
-
-  const refresh = useCallback(() => {
-    setLoading(true);
-    setReloadCount((c) => c + 1);
-  }, []);
-
-  const addCompletion = useCallback(async (data: Omit<Completion, 'id'>) => {
-    const c = await logCompletion(data);
-    setCompletions((prev) => [c, ...prev]);
-    return c;
-  }, []);
-
-  const removeCompletion = useCallback(async (id: string) => {
-    await deleteCompletion(id);
-    setCompletions((prev) => prev.filter((c) => c.id !== id));
-  }, []);
-
-  return (
-    <CompletionsContext.Provider value={{ completions, loading, addCompletion, removeCompletion, refresh }}>
-      {children}
-    </CompletionsContext.Provider>
-  );
+function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : 'Something went wrong';
 }
 
-export function useCompletionsContext() {
-  return useContext(CompletionsContext);
+export function CompletionsProvider({ children }: { children: ReactNode }) {
+  const { authState } = useAuthContext();
+  const userId = authState.status === 'authenticated' ? authState.user.uid : null;
+
+  const [state, setState] = useState<CompletionsState>({ status: 'loading' });
+  const [refreshing, setRefreshing] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  // Reset the shared data whenever the signed-in user changes (login / logout / switch account)
+  const authKey = userId ?? authState.status;
+  const [prevAuthKey, setPrevAuthKey] = useState<string | null>(null);
+  if (authKey !== prevAuthKey) {
+    setPrevAuthKey(authKey);
+    setState(authState.status === 'guest' ? { status: 'guest' } : { status: 'loading' });
+  }
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    fetchUserCompletions(userId)
+      .then((data) => {
+        if (!cancelled) setState({ status: 'success', data });
+      })
+      .catch((e) => {
+        if (!cancelled) setState({ status: 'error', message: errorMessage(e) });
+      })
+      .finally(() => {
+        if (!cancelled) setRefreshing(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, reloadCount]);
+
+  const refresh = useCallback(() => {
+    if (!userId) return;
+    // Keep the current list visible during a refresh; only show a full loader after an error
+    setState((prev) => (prev.status === 'error' ? { status: 'loading' } : prev));
+    setRefreshing(true);
+    setReloadCount((c) => c + 1);
+  }, [userId]);
+
+  const addCompletion = useCallback(
+    async (data: Omit<NewCompletion, 'userId'>) => {
+      if (!userId) throw new Error('You must be signed in to complete a quest');
+      const created = await logCompletion({ ...data, userId });
+      setState((prev) =>
+        prev.status === 'success' ? { ...prev, data: [created, ...prev.data] } : prev
+      );
+      return created;
+    },
+    [userId]
+  );
+
+  const editNote = useCallback(async (id: string, note: string) => {
+    const trimmed = note.trim();
+    await updateCompletion(id, { note: trimmed });
+    setState((prev) =>
+      prev.status === 'success'
+        ? { ...prev, data: prev.data.map((c) => (c.id === id ? { ...c, note: trimmed } : c)) }
+        : prev
+    );
+  }, []);
+
+  const removeCompletion = useCallback(
+    async (completion: Completion) => {
+      await deleteCompletion(completion.id);
+      // A cancelled quest gives its XP back
+      if (userId) await incrementProfileXp(userId, -completion.xpEarned);
+      setState((prev) =>
+        prev.status === 'success'
+          ? { ...prev, data: prev.data.filter((c) => c.id !== completion.id) }
+          : prev
+      );
+    },
+    [userId]
+  );
+
+  const value = useMemo<CompletionsContextValue>(
+    () => ({
+      state,
+      completions: state.status === 'success' ? state.data : [],
+      refreshing,
+      addCompletion,
+      editNote,
+      removeCompletion,
+      refresh,
+    }),
+    [state, refreshing, addCompletion, editNote, removeCompletion, refresh]
+  );
+
+  return <CompletionsContext.Provider value={value}>{children}</CompletionsContext.Provider>;
+}
+
+export function useCompletionsContext(): CompletionsContextValue {
+  const ctx = useContext(CompletionsContext);
+  if (!ctx) throw new Error('useCompletionsContext must be used inside <CompletionsProvider>');
+  return ctx;
 }

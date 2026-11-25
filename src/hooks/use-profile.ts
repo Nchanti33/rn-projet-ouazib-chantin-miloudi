@@ -39,6 +39,11 @@ export function useProfile() {
     setReloadCount((c) => c + 1);
   }, []);
 
+  // Re-fetch without showing the loader (XP may have changed from the Journal or a quest)
+  const refresh = useCallback(() => {
+    setReloadCount((c) => c + 1);
+  }, []);
+
   const update = useCallback(
     async (data: Partial<Omit<UserProfile, 'id'>>) => {
       if (!userId) return;
@@ -55,5 +60,5 @@ export function useProfile() {
     await deleteProfile(userId);
   }, [userId]);
 
-  return { state, reload, update, remove };
+  return { state, reload, refresh, update, remove };
 }

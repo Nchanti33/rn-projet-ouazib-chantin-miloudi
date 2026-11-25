@@ -1,14 +1,16 @@
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { StatusMessage } from '@/components/status-message';
 import { useAuthContext } from '@/contexts/auth-context';
+import { useCompletionsContext } from '@/contexts/completions-context';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useProfile } from '@/hooks/use-profile';
 import { CATEGORY_META } from '@/data/habit-categories';
+import { getCompletionStats } from '@/models/completion';
 import { getLevel, getLevelProgress, getXpToNextLevel } from '@/models/user-profile';
 import { MaxContentWidth } from '@/constants/theme';
 
@@ -16,10 +18,20 @@ const NAV_BAR_HEIGHT = 72;
 
 export default function ProfileScreen() {
   const { authState, signOut } = useAuthContext();
-  const { state: profileState, update } = useProfile();
+  const { state: profileState, update, refresh: refreshProfile } = useProfile();
+  const { completions, refresh: refreshCompletions } = useCompletionsContext();
+  const questStats = useMemo(() => getCompletionStats(completions), [completions]);
   const { state: favState, remove: removeFav } = useFavorites();
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState('');
+
+  // XP and the shared quest log may have changed on another screen: re-fetch on focus
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile();
+      refreshCompletions();
+    }, [refreshProfile, refreshCompletions])
+  );
 
   if (authState.status === 'loading') return <StatusMessage type="loading" />;
 
@@ -90,6 +102,27 @@ export default function ProfileScreen() {
           </View>
           <Text style={styles.xpSubtext}>{xpToNext} XP to level {level + 1}</Text>
         </View>
+
+        <Pressable
+          style={({ pressed }) => [styles.section, pressed && { opacity: 0.8 }]}
+          onPress={() => router.push('/journal')}
+        >
+          <View style={styles.journalHeader}>
+            <Text style={styles.sectionTitle}>QUEST JOURNAL</Text>
+            <Ionicons name="chevron-forward" size={14} color="#4B5563" />
+          </View>
+          <View style={styles.journalStats}>
+            <Text style={styles.journalValue}>{questStats.count}</Text>
+            <Text style={styles.journalLabel}>quests completed</Text>
+            <Text style={styles.journalValue}>{questStats.todayCount}</Text>
+            <Text style={styles.journalLabel}>today</Text>
+          </View>
+          {completions[0] && (
+            <Text style={styles.journalLast} numberOfLines={1}>
+              Last: {completions[0].habitName} (+{completions[0].xpEarned} XP)
+            </Text>
+          )}
+        </Pressable>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>BIO</Text>
@@ -261,6 +294,11 @@ const styles = StyleSheet.create({
   },
   saveBtnText: { fontSize: 13, fontWeight: '700', color: '#000' },
   cancelText: { fontSize: 13, color: '#6B7280' },
+  journalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  journalStats: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
+  journalValue: { fontSize: 20, fontWeight: '900', color: '#F39C12' },
+  journalLabel: { fontSize: 12, color: '#8A8FA8', marginRight: 10 },
+  journalLast: { fontSize: 12, color: '#6B7280' },
   emptyFavText: { fontSize: 13, color: '#4B5563', lineHeight: 20 },
   favRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   favDot: { width: 8, height: 8, borderRadius: 4 },

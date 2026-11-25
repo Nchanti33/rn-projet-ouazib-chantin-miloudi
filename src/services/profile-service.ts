@@ -1,4 +1,4 @@
-import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, increment, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { UserProfile } from '@/models/user-profile';
 
@@ -21,4 +21,13 @@ export async function updateProfile(uid: string, data: Partial<Omit<UserProfile,
 
 export async function deleteProfile(uid: string): Promise<void> {
   await deleteDoc(doc(db, COL, uid));
+}
+
+export async function incrementProfileXp(uid: string, delta: number): Promise<void> {
+  const ref = doc(db, COL, uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const current = (snap.data().totalXp as number | undefined) ?? 0;
+  // Never let the XP go below zero
+  await updateDoc(ref, { totalXp: delta < 0 && current + delta < 0 ? 0 : increment(delta) });
 }

@@ -32,10 +32,10 @@ export default function AppTabs() {
         }}
       />
       <Tabs.Screen
-        name="leaderboard"
+        name="journal"
         options={{
-          title: 'Scores',
-          tabBarIcon: ({ color }) => <TabIcon name="trophy-outline" color={color} />,
+          title: 'Journal',
+          tabBarIcon: ({ color }) => <TabIcon name="book-outline" color={color} />,
         }}
       />
       <Tabs.Screen

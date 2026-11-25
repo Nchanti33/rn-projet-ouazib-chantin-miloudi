@@ -24,8 +24,8 @@ export default function AppTabs() {
           <TabTrigger name="index" href={'/' as Href} asChild>
             <NavButton icon="skull-outline">Quests</NavButton>
           </TabTrigger>
-          <TabTrigger name="leaderboard" href="/leaderboard" asChild>
-            <NavButton icon="trophy-outline">Scores</NavButton>
+          <TabTrigger name="journal" href="/journal" asChild>
+            <NavButton icon="book-outline">Journal</NavButton>
           </TabTrigger>
           <TabTrigger name="profile" href="/profile" asChild>
             <NavButton icon="person-outline">Profile</NavButton>
