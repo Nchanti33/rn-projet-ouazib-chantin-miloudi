@@ -3,12 +3,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 
 import { goBack } from '@/lib/navigation';
 import { StatusMessage } from '@/components/status-message';
 import { CATEGORY_META } from '@/data/habit-categories';
 import { useAuthContext } from '@/contexts/auth-context';
 import { useCompletionsContext } from '@/contexts/completions-context';
+import { useCustomHabitsContext } from '@/contexts/custom-habits-context';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useHabit } from '@/hooks/use-habit';
 import { useProfile } from '@/hooks/use-profile';
@@ -21,9 +23,15 @@ export default function HabitDetailScreen() {
   const { state: profileState, update: updateProfile } = useProfile();
   const { addCompletion } = useCompletionsContext();
   const { isFavorite, getFavoriteId, add: addFav, remove: removeFav } = useFavorites();
+  const { habits: customHabits, deleteHabit } = useCustomHabitsContext();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  if (state.status === 'loading') return <StatusMessage type="loading" />;
-  if (state.status === 'notFound') {
+  // The user's own quest is read from the shared context so edits show up immediately
+  const ownHabit = customHabits.find((h) => h.id === id);
+
+  if (!ownHabit && state.status === 'loading') return <StatusMessage type="loading" />;
+  if (!ownHabit && state.status === 'notFound') {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.notFound}>
@@ -36,11 +44,25 @@ export default function HabitDetailScreen() {
     );
   }
 
-  const habit = state.data;
+  const habit = ownHabit ?? (state.status === 'success' ? state.data : null);
+  if (!habit) return null;
   const meta = CATEGORY_META[habit.category as HabitCategory];
   const fav = isFavorite(habit.id);
   const favId = getFavoriteId(habit.id);
   const isAuthenticated = authState.status === 'authenticated';
+  const isOwner = isAuthenticated && habit.ownerId === authState.user.uid;
+
+  const handleDelete = async () => {
+    if (!confirmDelete) { setConfirmDelete(true); return; }
+    try {
+      await deleteHabit(habit.id);
+      if (fav && favId) await removeFav(favId);
+      goBack();
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'Could not delete the quest');
+      setConfirmDelete(false);
+    }
+  };
 
   const handleToggleFav = async () => {
     if (!isAuthenticated) { router.push('/auth/login'); return; }
@@ -114,6 +136,35 @@ export default function HabitDetailScreen() {
             {isAuthenticated ? 'Complete Quest' : 'Sign in to Complete'}
           </Text>
         </Pressable>
+
+        {isOwner && (
+          <View style={styles.ownerActions}>
+            {deleteError && <Text style={styles.deleteError}>{deleteError}</Text>}
+            <View style={styles.ownerRow}>
+              <Pressable
+                style={[styles.ownerBtn, styles.editBtn]}
+                onPress={() => router.push({ pathname: '/habits/edit/[id]', params: { id: habit.id } })}
+              >
+                <Ionicons name="pencil-outline" size={16} color="#F39C12" />
+                <Text style={[styles.ownerBtnText, { color: '#F39C12' }]}>Edit</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.ownerBtn, styles.deleteBtn, confirmDelete && styles.deleteBtnConfirm]}
+                onPress={handleDelete}
+              >
+                <Ionicons name="trash-outline" size={16} color={confirmDelete ? '#000' : '#E74C3C'} />
+                <Text style={[styles.ownerBtnText, { color: confirmDelete ? '#000' : '#E74C3C' }]}>
+                  {confirmDelete ? 'Confirm delete' : 'Delete'}
+                </Text>
+              </Pressable>
+            </View>
+            {confirmDelete && (
+              <Pressable onPress={() => setConfirmDelete(false)}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -195,6 +246,24 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   completeBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  ownerActions: { gap: 10, alignItems: 'center' },
+  ownerRow: { flexDirection: 'row', gap: 10, width: '100%' },
+  ownerBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  editBtn: { borderColor: 'rgba(243,156,18,0.5)' },
+  deleteBtn: { borderColor: 'rgba(231,76,60,0.5)' },
+  deleteBtnConfirm: { backgroundColor: '#E74C3C', borderColor: '#E74C3C' },
+  ownerBtnText: { fontSize: 14, fontWeight: '800' },
+  deleteError: { fontSize: 13, color: '#E74C3C' },
+  cancelText: { fontSize: 13, color: '#6B7280' },
   notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   notFoundText: { fontSize: 18, fontWeight: '700', color: '#F1F1F1' },
   backBtnText: { fontSize: 14, color: '#F39C12' },

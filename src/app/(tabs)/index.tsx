@@ -1,4 +1,5 @@
-import { FlatList, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useMemo } from 'react';
+import { FlatList, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,6 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { FilterBar } from '@/components/filter-bar';
 import { HabitCard } from '@/components/habit-card';
 import { StatusMessage } from '@/components/status-message';
+import { useAuthContext } from '@/contexts/auth-context';
+import { useCustomHabitsContext } from '@/contexts/custom-habits-context';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useHabitFilters } from '@/hooks/use-habit-filters';
 import { useHabits } from '@/hooks/use-habits';
@@ -13,6 +16,12 @@ import type { Habit } from '@/models/habit';
 
 export default function HabitCatalogueScreen() {
   const { state, reload } = useHabits();
+  const { habits: customHabits } = useCustomHabitsContext();
+  // The user's own quests come first, followed by the API catalogue
+  const allHabits = useMemo(
+    () => (state.status === 'success' ? [...customHabits, ...state.data] : customHabits),
+    [state, customHabits]
+  );
   const { width } = useWindowDimensions();
   const numColumns = width >= 768 ? 3 : 1;
 
@@ -21,11 +30,18 @@ export default function HabitCatalogueScreen() {
     return <StatusMessage type="error" message={state.message} onRetry={reload} />;
   }
 
-  return <CatalogueView habits={state.data} numColumns={numColumns} />;
+  return <CatalogueView habits={allHabits} numColumns={numColumns} />;
 }
 
 function CatalogueView({ habits, numColumns }: { habits: Habit[]; numColumns: number }) {
   const { filters, setFilters, filteredItems } = useHabitFilters(habits);
+  const { authState } = useAuthContext();
+
+  const handleCreate = () => {
+    // Creating a quest requires an account
+    if (authState.status !== 'authenticated') router.push('/auth/login');
+    else router.push('/habits/new');
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -38,6 +54,15 @@ function CatalogueView({ habits, numColumns }: { habits: Habit[]; numColumns: nu
             <Text style={styles.headerTitle}>QUEST BOARD</Text>
             <Text style={styles.headerSub}>{filteredItems.length} quests available</Text>
           </View>
+          <Pressable
+            style={({ pressed }) => [styles.createBtn, pressed && { opacity: 0.8 }]}
+            onPress={handleCreate}
+            accessibilityRole="button"
+            accessibilityLabel="Create a quest"
+          >
+            <Ionicons name="add" size={18} color="#000" />
+            <Text style={styles.createBtnText}>New</Text>
+          </Pressable>
         </View>
 
         <FilterBar filters={filters} onFiltersChange={setFilters} />
@@ -96,6 +121,17 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  createBtn: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#F39C12',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  createBtnText: { fontSize: 13, fontWeight: '800', color: '#000' },
   list: { padding: Spacing.two, paddingTop: 12 },
   listItem: { marginHorizontal: Spacing.two, marginBottom: 10 },
   gridItem: { flex: 1, margin: Spacing.two },
