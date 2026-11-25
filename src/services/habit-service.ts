@@ -1,5 +1,5 @@
-import type { Habit, HabitCategory } from '@/models/habit';
-import { XP_BY_DIFFICULTY } from '@/models/habit';
+import type { Habit } from '@/models/habit';
+import { computeQuestRewards } from '@/models/rewards';
 
 const BASE_URL = 'https://wger.de/api/v2';
 
@@ -9,25 +9,20 @@ type WgerTranslation = {
   description: string;
 };
 
+type WgerRef = { id: number };
+
 type WgerExerciseInfo = {
   id: number;
-  category: { id: number };
+  category: WgerRef;
+  muscles?: WgerRef[];
+  muscles_secondary?: WgerRef[];
+  equipment?: WgerRef[];
   translations: WgerTranslation[];
 };
 
 type WgerListResponse = {
   count: number;
   results: WgerExerciseInfo[];
-};
-
-const CATEGORY_BY_ID: Record<number, HabitCategory> = {
-  10: 'strength',
-  8: 'strength',
-  12: 'strength',
-  14: 'cardio',
-  11: 'strength',
-  9: 'cardio',
-  13: 'strength',
 };
 
 function stripHtml(html: string): string {
@@ -38,16 +33,20 @@ function toHabit(raw: WgerExerciseInfo): Habit | null {
   const en = raw.translations.find((t) => t.language === 2);
   if (!en?.name) return null;
 
-  const category = CATEGORY_BY_ID[raw.category.id] ?? 'strength';
+  // XP, difficulty and stat gains depend on the exercise itself
+  const rewards = computeQuestRewards({
+    categoryId: raw.category.id,
+    primaryMuscles: raw.muscles?.length ?? 0,
+    secondaryMuscles: raw.muscles_secondary?.length ?? 0,
+    equipmentIds: (raw.equipment ?? []).map((e) => e.id),
+  });
 
   return {
     id: String(raw.id),
     name: en.name,
     description: stripHtml(en.description),
-    category,
-    difficulty: 'medium',
-    xpReward: XP_BY_DIFFICULTY['medium'],
-    duration: category === 'cardio' ? 20 : 30,
+    ...rewards,
+    duration: rewards.category === 'cardio' ? 20 : 30,
   };
 }
 

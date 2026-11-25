@@ -1,3 +1,5 @@
+import type { StatGains } from './stats';
+
 export type HabitCategory =
   | 'strength'
   | 'cardio'
@@ -15,6 +17,8 @@ export type Habit = {
   category: HabitCategory;
   difficulty: HabitDifficulty;
   xpReward: number;
+  /** Stat points granted when the quest is completed. */
+  statGains: StatGains;
   duration?: number;
 };
 

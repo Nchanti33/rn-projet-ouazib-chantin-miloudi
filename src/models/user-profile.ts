@@ -1,8 +1,11 @@
+import type { Stats } from './stats';
+
 export type UserProfile = {
   id: string;
   username: string;
   email: string;
   totalXp: number;
+  stats: Stats;
   bio?: string;
   createdAt: string;
 };
