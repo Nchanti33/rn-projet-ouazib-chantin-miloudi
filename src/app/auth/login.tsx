@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { goBack } from '@/lib/navigation';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 
@@ -13,14 +14,14 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!email || !password) return;
-    await signIn(email, password);
-    if (formState.status !== 'error') router.back();
+    const ok = await signIn(email, password);
+    if (ok) goBack();
   };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.container}>
-        <Pressable style={styles.closeBtn} onPress={() => router.back()}>
+        <Pressable style={styles.closeBtn} onPress={goBack}>
           <Ionicons name="close" size={22} color="#6B7280" />
         </Pressable>
 

@@ -13,8 +13,10 @@ type FormState = { status: 'idle' } | { status: 'loading' } | { status: 'error';
 type AuthContextValue = {
   authState: AuthState;
   formState: FormState;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, username: string) => Promise<void>;
+  /** Resolves to true when the sign-in succeeded. */
+  signIn: (email: string, password: string) => Promise<boolean>;
+  /** Resolves to true when the account was created. */
+  signUp: (email: string, password: string, username: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   clearError: () => void;
 };
@@ -22,8 +24,8 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue>({
   authState: { status: 'loading' },
   formState: { status: 'idle' },
-  signIn: async () => {},
-  signUp: async () => {},
+  signIn: async () => false,
+  signUp: async () => false,
   signOut: async () => {},
   clearError: () => {},
 });
@@ -43,8 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await login(email, password);
       setFormState({ status: 'idle' });
+      return true;
     } catch (e) {
       setFormState({ status: 'error', message: e instanceof Error ? e.message : 'Login failed' });
+      return false;
     }
   }, []);
 
@@ -59,8 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         createdAt: new Date().toISOString(),
       });
       setFormState({ status: 'idle' });
+      return true;
     } catch (e) {
       setFormState({ status: 'error', message: e instanceof Error ? e.message : 'Registration failed' });
+      return false;
     }
   }, []);
 

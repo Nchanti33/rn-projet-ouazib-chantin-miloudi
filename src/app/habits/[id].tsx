@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
+import { goBack } from '@/lib/navigation';
 import { StatusMessage } from '@/components/status-message';
 import { CATEGORY_META } from '@/data/habit-categories';
 import { useAuthContext } from '@/contexts/auth-context';
@@ -27,7 +28,7 @@ export default function HabitDetailScreen() {
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.notFound}>
           <Text style={styles.notFoundText}>Quest not found</Text>
-          <Pressable onPress={() => router.back()} style={styles.backBtn}>
+          <Pressable onPress={goBack} style={styles.backBtn}>
             <Text style={styles.backBtnText}>Go back</Text>
           </Pressable>
         </View>
@@ -62,14 +63,14 @@ export default function HabitDetailScreen() {
     if (profile) {
       await updateProfile({ totalXp: profile.totalXp + habit.xpReward });
     }
-    router.back();
+    goBack();
   };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => router.back()}>
+          <Pressable style={styles.backBtn} onPress={goBack}>
             <Ionicons name="arrow-back" size={20} color="#F1F1F1" />
           </Pressable>
           <Pressable style={styles.favBtn} onPress={handleToggleFav}>
