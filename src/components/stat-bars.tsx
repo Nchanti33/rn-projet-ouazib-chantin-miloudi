@@ -1,12 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { STAT_KEYS, STAT_META, type Stats } from '@/models/stats';
-
-/** Bars are relative to the best stat, with a floor so a fresh character isn't full. */
-const MIN_SCALE = 20;
+import { STAT_KEYS, STAT_META, getStatScale, type Stats } from '@/models/stats';
 
 export function StatBars({ stats }: { stats: Stats }) {
-  const scale = Math.max(MIN_SCALE, ...STAT_KEYS.map((k) => stats[k]));
+  const scale = getStatScale(stats);
 
   return (
     <View style={styles.list}>

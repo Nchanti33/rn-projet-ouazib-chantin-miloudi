@@ -35,6 +35,18 @@ export function normalizeStats(raw: unknown): Stats {
   return stats;
 }
 
+/** Value of a full stat bar: the best stat, with a floor so a fresh character isn't full. */
+export function getStatScale(stats: Stats): number {
+  return Math.max(20, ...STAT_KEYS.map((key) => stats[key]));
+}
+
+/** Stats of a character once the points of a quest are added. */
+export function addStatGains(stats: Stats, gains: StatGains): Stats {
+  const result = { ...stats };
+  for (const key of STAT_KEYS) result[key] += gains[key] ?? 0;
+  return result;
+}
+
 /** Stats a quest trains, strongest first, without zero entries. */
 export function listStatGains(gains: StatGains | undefined): { key: StatKey; value: number }[] {
   if (!gains) return [];

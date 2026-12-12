@@ -3,9 +3,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 
 import { goBack } from '@/lib/navigation';
+import { QuestCompleteOverlay } from '@/components/quest-complete-overlay';
 import { StatGainChips } from '@/components/stat-gain-chips';
 import { StatusMessage } from '@/components/status-message';
 import { CATEGORY_META } from '@/data/habit-categories';
@@ -17,6 +18,8 @@ import { useHabit } from '@/hooks/use-habit';
 import { useProfile } from '@/hooks/use-profile';
 import type { HabitCategory } from '@/models/habit';
 
+type Celebration = Omit<ComponentProps<typeof QuestCompleteOverlay>, 'onContinue'>;
+
 export default function HabitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state } = useHabit(id);
@@ -27,6 +30,10 @@ export default function HabitDetailScreen() {
   const { habits: customHabits, deleteHabit } = useCustomHabitsContext();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const [completing, setCompleting] = useState(false);
+  const [completeError, setCompleteError] = useState<string | null>(null);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
 
   // The user's own quest is read from the shared context so edits show up immediately
   const ownHabit = customHabits.find((h) => h.id === id);
@@ -75,16 +82,28 @@ export default function HabitDetailScreen() {
     if (!isAuthenticated) { router.push('/auth/login'); return; }
     const user = (authState as Extract<typeof authState, { status: 'authenticated' }>).user;
     const profile = profileState.status === 'success' ? profileState.data : null;
-    await addCompletion({
-      username: profile?.username ?? user.email ?? 'Anonymous',
-      habitId: habit.id,
-      habitName: habit.name,
-      habitCategory: habit.category,
-      xpEarned: habit.xpReward,
-      statGains: habit.statGains,
-      completedAt: new Date().toISOString(),
-    });
-    goBack();
+    setCompleting(true); // disables the button, so a double tap can't grant the XP twice
+    setCompleteError(null);
+    try {
+      await addCompletion({
+        username: profile?.username ?? user.email ?? 'Anonymous',
+        habitId: habit.id,
+        habitName: habit.name,
+        habitCategory: habit.category,
+        xpEarned: habit.xpReward,
+        statGains: habit.statGains,
+        completedAt: new Date().toISOString(),
+      });
+      setCelebration({
+        habitName: habit.name,
+        xpEarned: habit.xpReward,
+        statGains: habit.statGains,
+        before: profile && { totalXp: profile.totalXp, stats: profile.stats },
+      });
+    } catch (e) {
+      setCompleteError(e instanceof Error ? e.message : 'Could not complete the quest');
+      setCompleting(false);
+    }
   };
 
   return (
@@ -134,10 +153,15 @@ export default function HabitDetailScreen() {
           </View>
         )}
 
-        <Pressable style={styles.completeBtn} onPress={handleComplete}>
+        {completeError && <Text style={styles.deleteError}>{completeError}</Text>}
+        <Pressable
+          style={({ pressed }) => [styles.completeBtn, (pressed || completing) && { opacity: 0.7 }]}
+          onPress={handleComplete}
+          disabled={completing}
+        >
           <Ionicons name="checkmark-circle" size={20} color="#000" />
           <Text style={styles.completeBtnText}>
-            {isAuthenticated ? 'Complete Quest' : 'Sign in to Complete'}
+            {!isAuthenticated ? 'Sign in to Complete' : completing ? 'Completing...' : 'Complete Quest'}
           </Text>
         </Pressable>
 
@@ -170,6 +194,8 @@ export default function HabitDetailScreen() {
           </View>
         )}
       </ScrollView>
+
+      {celebration && <QuestCompleteOverlay {...celebration} onContinue={goBack} />}
     </SafeAreaView>
   );
 }
