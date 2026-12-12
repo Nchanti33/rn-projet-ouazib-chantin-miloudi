@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { FlatList, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { FilterBar } from '@/components/filter-bar';
@@ -9,31 +9,55 @@ import { HabitCard } from '@/components/habit-card';
 import { StatusMessage } from '@/components/status-message';
 import { useAuthContext } from '@/contexts/auth-context';
 import { useCustomHabitsContext } from '@/contexts/custom-habits-context';
+import { useOnboardingContext } from '@/contexts/onboarding-context';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useHabitFilters } from '@/hooks/use-habit-filters';
 import { useHabits } from '@/hooks/use-habits';
 import type { Habit } from '@/models/habit';
+import { sortByFocus } from '@/models/onboarding';
+import { STAT_META } from '@/models/stats';
 
 export default function HabitCatalogueScreen() {
   const { state, reload } = useHabits();
   const { habits: customHabits } = useCustomHabitsContext();
-  // The user's own quests come first, followed by the API catalogue
+  const { authState } = useAuthContext();
+  const { state: onboarding, answers } = useOnboardingContext();
+  const focus = answers?.focus;
+  // The user's own quests come first, then the API ones, starting with their chosen attribute
   const allHabits = useMemo(
-    () => (state.status === 'success' ? [...customHabits, ...state.data] : customHabits),
-    [state, customHabits]
+    () => 
+      state.status === 'success'
+        ? [...customHabits, ...sortByFocus(state.data, focus)]
+        : customHabits,
+    [state, customHabits, focus]
   );
   const { width } = useWindowDimensions();
   const numColumns = width >= 768 ? 3 : 1;
+
+  // First visit: the onboarding comes first. Someone already signed in doesn't need it.
+  if (onboarding.status === 'loading') return <StatusMessage type="loading" />;
+  if (onboarding.status === 'todo') {
+    if (authState.status === 'loading') return <StatusMessage type="loading" />;
+    if (authState.status === 'guest') return <Redirect href="/onboarding" />;
+  }
 
   if (state.status === 'loading') return <StatusMessage type="loading" />;
   if (state.status === 'error') {
     return <StatusMessage type="error" message={state.message} onRetry={reload} />;
   }
 
-  return <CatalogueView habits={allHabits} numColumns={numColumns} />;
+  return (
+    <CatalogueView
+      habits={allHabits}
+      numColumns={numColumns}
+      focusLabel={focus && STAT_META[focus].label}
+    />
+  );
 }
 
-function CatalogueView({ habits, numColumns }: { habits: Habit[]; numColumns: number }) {
+type CatalogueProps = { habits: Habit[]; numColumns: number; focusLabel?: string };
+
+function CatalogueView({ habits, numColumns, focusLabel }: CatalogueProps) {
   const { filters, setFilters, filteredItems } = useHabitFilters(habits);
   const { authState } = useAuthContext();
 
@@ -41,6 +65,11 @@ function CatalogueView({ habits, numColumns }: { habits: Habit[]; numColumns: nu
     // Creating a quest requires an account
     if (authState.status !== 'authenticated') router.push('/auth/login');
     else router.push('/habits/new');
+  };
+
+  const handleToggleFavorites = () => {
+    if (authState.status !== 'authenticated') router.push('/auth/login');
+    else setFilters({ ...filters, favoritesOnly: !filters.favoritesOnly });
   };
 
   return (
@@ -52,7 +81,9 @@ function CatalogueView({ habits, numColumns }: { habits: Habit[]; numColumns: nu
           </View>
           <View>
             <Text style={styles.headerTitle}>QUEST BOARD</Text>
-            <Text style={styles.headerSub}>{filteredItems.length} quests available</Text>
+            <Text style={styles.headerSub}>
+              {filteredItems.length} quests available{focusLabel ? ` · ${focusLabel} first` : ''}
+            </Text>
           </View>
           <Pressable
             style={({ pressed }) => [styles.createBtn, pressed && { opacity: 0.8 }]}
@@ -65,7 +96,11 @@ function CatalogueView({ habits, numColumns }: { habits: Habit[]; numColumns: nu
           </Pressable>
         </View>
 
-        <FilterBar filters={filters} onFiltersChange={setFilters} />
+        <FilterBar
+          filters={filters}
+          onFiltersChange={setFilters}
+          onToggleFavorites={handleToggleFavorites}
+        />
 
         <FlatList
           key={numColumns}

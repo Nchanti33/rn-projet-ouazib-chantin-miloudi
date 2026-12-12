@@ -4,13 +4,14 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useMemo, useState } from 'react';
 
+import { FavoriteRow } from '@/components/favorite-row';
 import { StatBars } from '@/components/stat-bars';
 import { StatusMessage } from '@/components/status-message';
 import { useAuthContext } from '@/contexts/auth-context';
 import { useCompletionsContext } from '@/contexts/completions-context';
-import { useFavorites } from '@/hooks/use-favorites';
+import { useFavoritesContext } from '@/contexts/favorites-context';
+import { useOnboardingContext } from '@/contexts/onboarding-context';
 import { useProfile } from '@/hooks/use-profile';
-import { CATEGORY_META } from '@/data/habit-categories';
 import { getCompletionStats } from '@/models/completion';
 import { getLevel, getLevelProgress, getXpToNextLevel } from '@/models/user-profile';
 import { MaxContentWidth } from '@/constants/theme';
@@ -22,7 +23,14 @@ export default function ProfileScreen() {
   const { state: profileState, update, refresh: refreshProfile } = useProfile();
   const { completions, refresh: refreshCompletions } = useCompletionsContext();
   const questStats = useMemo(() => getCompletionStats(completions), [completions]);
-  const { state: favState, remove: removeFav } = useFavorites();
+  const {
+    state: favState,
+    favorites,
+    updateNote: updateFavNote,
+    remove: removeFav,
+    refresh: refreshFavorites,
+  } = useFavoritesContext();
+  const { answers } = useOnboardingContext();
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState('');
 
@@ -31,7 +39,8 @@ export default function ProfileScreen() {
     useCallback(() => {
       refreshProfile();
       refreshCompletions();
-    }, [refreshProfile, refreshCompletions])
+      refreshFavorites();
+    }, [refreshProfile, refreshCompletions, refreshFavorites])
   );
 
   if (authState.status === 'loading') return <StatusMessage type="loading" />;
@@ -49,6 +58,12 @@ export default function ProfileScreen() {
           <Pressable style={[styles.btn, styles.btnOutline]} onPress={() => router.push('/auth/register')}>
             <Text style={[styles.btnText, { color: '#F39C12' }]}>Create Account</Text>
           </Pressable>
+          <Pressable style={styles.replay} onPress={() => router.push('/settings')}>
+            <Text style={styles.cancelText}>Settings</Text>
+          </Pressable>
+          <Pressable style={styles.replay} onPress={() => router.push('/onboarding')}>
+            <Text style={styles.cancelText}>Replay the introduction</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -64,7 +79,6 @@ export default function ProfileScreen() {
   const level = getLevel(profile.totalXp);
   const progress = getLevelProgress(profile.totalXp);
   const xpToNext = getXpToNextLevel(profile.totalXp);
-  const favorites = favState.status === 'success' ? favState.data : [];
 
   const handleSaveBio = async () => {
     await update({ bio });
@@ -86,7 +100,15 @@ export default function ProfileScreen() {
             <Text style={styles.username}>{profile.username}</Text>
             <Text style={styles.email}>{profile.email}</Text>
           </View>
-          <Pressable style={styles.logoutBtn} onPress={signOut}>
+          <Pressable
+            style={styles.logoutBtn}
+            onPress={() => router.push('/settings')}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+          >
+            <Ionicons name="settings-outline" size={20} color="#A0A5BA" />
+          </Pressable>
+          <Pressable style={styles.logoutBtn} onPress={signOut} accessibilityLabel="Sign out">
             <Ionicons name="log-out-outline" size={20} color="#6B7280" />
           </Pressable>
         </View>
@@ -120,8 +142,11 @@ export default function ProfileScreen() {
           <View style={styles.journalStats}>
             <Text style={styles.journalValue}>{questStats.count}</Text>
             <Text style={styles.journalLabel}>quests completed</Text>
-            <Text style={styles.journalValue}>{questStats.todayCount}</Text>
-            <Text style={styles.journalLabel}>today</Text>
+            <Text style={styles.journalValue}>
+              {questStats.todayCount}
+              {answers ? `/${answers.dailyGoal}` : ''}
+            </Text>
+            <Text style={styles.journalLabel}>{answers ? 'daily goal' : 'today'}</Text>
           </View>
           {completions[0] && (
             <Text style={styles.journalLast} numberOfLines={1}>
@@ -167,31 +192,34 @@ export default function ProfileScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>SAVED QUESTS ({favorites.length})</Text>
-          {favorites.length === 0 ? (
+          {favState.status === 'error' ? (
+            <Pressable onPress={refreshFavorites}>
+              <Text style={styles.favError}>
+                Could not load your saved quests. Tap to try again.
+              </Text>
+            </Pressable>
+          ) : favState.status === 'success' && favorites.length === 0 ? (
             <Text style={styles.emptyFavText}>
               No saved quests yet — tap the heart on any quest to save it.
             </Text>
           ) : (
-            favorites.map((fav) => {
-              const meta = CATEGORY_META[fav.habitCategory];
-              return (
-                <View key={fav.id} style={styles.favRow}>
-                  <View style={[styles.favDot, { backgroundColor: meta.color }]} />
-                  <View style={styles.favInfo}>
-                    <Text style={styles.favName}>{fav.habitName}</Text>
-                    <Text style={[styles.favCat, { color: meta.color }]}>{meta.label}</Text>
-                  </View>
-                  <View style={styles.favRight}>
-                    <Text style={styles.favXp}>+{fav.xpReward} XP</Text>
-                    <Pressable onPress={() => removeFav(fav.id)} style={styles.removeFav}>
-                      <Ionicons name="heart-dislike-outline" size={16} color="#6B7280" />
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })
+            favorites.map((fav) => (
+              <FavoriteRow
+                key={fav.id}
+                favorite={fav}
+                onOpen={() =>
+                  router.push({ pathname: '/habits/[id]', params: { id: fav.habitId } })
+                }
+                onSaveNote={(note) => updateFavNote(fav.id, note)}
+                onRemove={() => removeFav(fav.id)}
+              />
+            ))
           )}
         </View>
+
+        <Pressable style={styles.replay} onPress={() => router.push('/onboarding')}>
+          <Text style={styles.cancelText}>Replay the introduction</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -306,12 +334,6 @@ const styles = StyleSheet.create({
   journalLabel: { fontSize: 12, color: '#8A8FA8', marginRight: 10 },
   journalLast: { fontSize: 12, color: '#6B7280' },
   emptyFavText: { fontSize: 13, color: '#4B5563', lineHeight: 20 },
-  favRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  favDot: { width: 8, height: 8, borderRadius: 4 },
-  favInfo: { flex: 1 },
-  favName: { fontSize: 14, fontWeight: '600', color: '#F1F1F1' },
-  favCat: { fontSize: 11, fontWeight: '600', marginTop: 2 },
-  favRight: { alignItems: 'flex-end', gap: 4 },
-  favXp: { fontSize: 12, fontWeight: '700', color: '#F39C12' },
-  removeFav: { padding: 2 },
+  favError: { fontSize: 13, color: '#E74C3C' },
+  replay: { alignSelf: 'center', padding: 12 },
 });

@@ -1,5 +1,8 @@
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useTheme } from '@/hooks/use-theme';
+import { Colors } from '@/constants/theme';
+
+// The app is always dark, whatever the phone setting
+const theme = Colors.dark;
 
 type Props =
   | { type: 'loading' }
@@ -7,8 +10,6 @@ type Props =
   | { type: 'empty' };
 
 export function StatusMessage(props: Props) {
-  const theme = useTheme();
-
   if (props.type === 'loading') {
     return (
       <View style={styles.container}>

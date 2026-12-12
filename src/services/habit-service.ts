@@ -50,12 +50,21 @@ function toHabit(raw: WgerExerciseInfo): Habit | null {
   };
 }
 
+/** Habits already downloaded, so opening one from the catalogue needs no second request. */
+const habitCache = new Map<string, Habit>();
+
+export function getCachedHabit(id: string): Habit | undefined {
+  return habitCache.get(id);
+}
+
 export async function fetchHabits(): Promise<Habit[]> {
   const res = await fetch(`${BASE_URL}/exerciseinfo/?format=json&language=2&limit=40`);
   if (!res.ok) throw new Error(`Failed to load habits (${res.status})`);
 
   const data: WgerListResponse = await res.json();
-  return data.results.map(toHabit).filter((h): h is Habit => h !== null);
+  const habits = data.results.map(toHabit).filter((h): h is Habit => h !== null);
+  habits.forEach((h) => habitCache.set(h.id, h));
+  return habits;
 }
 
 export async function fetchHabit(id: string): Promise<Habit | undefined> {
