@@ -7,6 +7,7 @@ import type { HabitCategory, HabitFilters } from '@/models/habit';
 type Props = {
   filters: HabitFilters;
   onFiltersChange: (filters: HabitFilters) => void;
+  onToggleFavorites: () => void;
 };
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -21,19 +22,35 @@ const CHIP_ICONS: Record<HabitCategory | 'all', IoniconName> = {
   lifestyle: 'sunny-outline',
 };
 
-export function FilterBar({ filters, onFiltersChange }: Props) {
+export function FilterBar({ filters, onFiltersChange, onToggleFavorites }: Props) {
   return (
     <View style={styles.container}>
-      <View style={styles.searchRow}>
-        <Ionicons name="search-outline" size={17} color="#6B7280" />
-        <TextInput
-          style={styles.input}
-          placeholder="Search quests..."
-          placeholderTextColor="#4B5563"
-          value={filters.search}
-          onChangeText={(search) => onFiltersChange({ ...filters, search })}
-          clearButtonMode="while-editing"
-        />
+      <View style={styles.topRow}>
+        <View style={styles.searchRow}>
+          <Ionicons name="search-outline" size={17} color="#6B7280" />
+          <TextInput
+            style={styles.input}
+            placeholder="Search quests..."
+            placeholderTextColor="#4B5563"
+            value={filters.search}
+            onChangeText={(search) => onFiltersChange({ ...filters, search })}
+            clearButtonMode="while-editing"
+          />
+        </View>
+        <TouchableOpacity
+          style={[styles.favoritesBtn, filters.favoritesOnly && styles.favoritesBtnActive]}
+          onPress={onToggleFavorites}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Show only saved quests"
+          accessibilityState={{ selected: filters.favoritesOnly }}
+        >
+          <Ionicons
+            name={filters.favoritesOnly ? 'heart' : 'heart-outline'}
+            size={20}
+            color={filters.favoritesOnly ? '#E74C3C' : '#8A8FA8'}
+          />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -78,7 +95,20 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingHorizontal: 14,
   },
+  topRow: { flexDirection: 'row', gap: 10 },
+  favoritesBtn: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#161622',
+  },
+  favoritesBtnActive: { borderColor: '#E74C3C', backgroundColor: 'rgba(231,76,60,0.15)' },
   searchRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

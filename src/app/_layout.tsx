@@ -6,6 +6,8 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider } from '@/contexts/auth-context';
 import { CompletionsProvider } from '@/contexts/completions-context';
 import { CustomHabitsProvider } from '@/contexts/custom-habits-context';
+import { FavoritesProvider } from '@/contexts/favorites-context';
+import { OnboardingProvider } from '@/contexts/onboarding-context';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -18,33 +20,39 @@ const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: '#0A0A1
 export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
-      <AuthProvider>
-        <CompletionsProvider>
-          <CustomHabitsProvider>
-            <AnimatedSplashOverlay />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen
-                name="habits/[id]"
-                options={{
-                  // Native bottom sheet; the web draws its own over the previous screen
-                  presentation: Platform.OS === 'web' ? 'transparentModal' : 'formSheet',
-                  animation: Platform.OS === 'web' ? 'none' : undefined,
-                  sheetAllowedDetents: [0.75, 1],
-                  sheetGrabberVisible: true,
-                  sheetCornerRadius: 24,
-                }}
-              />
-              <Stack.Screen name="habits/new" />
-              {/* These can open above the quest sheet, so they must be modals too */}
-              <Stack.Screen name="habits/edit/[id]" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="auth/login" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="auth/register" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="+not-found" />
-            </Stack>
-          </CustomHabitsProvider>
-        </CompletionsProvider>
-      </AuthProvider>
+      <OnboardingProvider>
+        <AuthProvider>
+          <CompletionsProvider>
+            <CustomHabitsProvider>
+              <FavoritesProvider>
+                <AnimatedSplashOverlay />
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
+                  <Stack.Screen
+                    name="habits/[id]"
+                    options={{
+                      // Native bottom sheet; the web draws its own over the previous screen
+                      presentation: Platform.OS === 'web' ? 'transparentModal' : 'formSheet',
+                      animation: Platform.OS === 'web' ? 'none' : undefined,
+                      sheetAllowedDetents: [0.75, 1],
+                      sheetGrabberVisible: true,
+                      sheetCornerRadius: 24,
+                    }}
+                  />
+                  <Stack.Screen name="settings" />
+                  <Stack.Screen name="habits/new" />
+                  {/* These can open above the quest sheet, so they must be modals too */}
+                  <Stack.Screen name="habits/edit/[id]" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="auth/login" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="auth/register" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="+not-found" />
+                </Stack>
+              </FavoritesProvider>
+            </CustomHabitsProvider>
+          </CompletionsProvider>
+        </AuthProvider>
+      </OnboardingProvider>
     </ThemeProvider>
   );
 }

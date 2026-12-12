@@ -13,7 +13,7 @@ import { CATEGORY_META } from '@/data/habit-categories';
 import { useAuthContext } from '@/contexts/auth-context';
 import { useCompletionsContext } from '@/contexts/completions-context';
 import { useCustomHabitsContext } from '@/contexts/custom-habits-context';
-import { useFavorites } from '@/hooks/use-favorites';
+import { useFavoritesContext } from '@/contexts/favorites-context';
 import { useHabit } from '@/hooks/use-habit';
 import { useProfile } from '@/hooks/use-profile';
 import type { HabitCategory } from '@/models/habit';
@@ -34,7 +34,9 @@ function HabitDetail({ id }: { id: string }) {
   const { authState } = useAuthContext();
   const { state: profileState } = useProfile();
   const { addCompletion } = useCompletionsContext();
-  const { isFavorite, getFavoriteId, add: addFav, remove: removeFav } = useFavorites();
+  const { favorites, add: addFav, remove: removeFav } = useFavoritesContext();
+  const [savingFav, setSavingFav] = useState(false);
+  const [favError, setFavError] = useState<string | null>(null);
   const { habits: customHabits, deleteHabit } = useCustomHabitsContext();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -61,8 +63,8 @@ function HabitDetail({ id }: { id: string }) {
   const habit = ownHabit ?? (state.status === 'success' ? state.data : null);
   if (!habit) return null;
   const meta = CATEGORY_META[habit.category as HabitCategory];
-  const fav = isFavorite(habit.id);
-  const favId = getFavoriteId(habit.id);
+  const favId = favorites.find((f) => f.habitId === habit.id)?.id;
+  const fav = favId !== undefined;
   const isAuthenticated = authState.status === 'authenticated';
   const isOwner = isAuthenticated && habit.ownerId === authState.user.uid;
 
@@ -70,7 +72,7 @@ function HabitDetail({ id }: { id: string }) {
     if (!confirmDelete) { setConfirmDelete(true); return; }
     try {
       await deleteHabit(habit.id);
-      if (fav && favId) await removeFav(favId);
+      if (favId) await removeFav(favId);
       goBack();
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : 'Could not delete the quest');
@@ -80,8 +82,15 @@ function HabitDetail({ id }: { id: string }) {
 
   const handleToggleFav = async () => {
     if (!isAuthenticated) { router.push('/auth/login'); return; }
-    if (fav && favId) await removeFav(favId);
-    else await addFav({ id: habit.id, name: habit.name, category: habit.category, xpReward: habit.xpReward });
+    setSavingFav(true);
+    setFavError(null);
+    try {
+      if (favId) await removeFav(favId);
+      else await addFav(habit);
+    } catch (e) {
+      setFavError(e instanceof Error ? e.message : 'Could not update your saved quests');
+    }
+    setSavingFav(false);
   };
 
   const handleComplete = async () => {
@@ -123,10 +132,17 @@ function HabitDetail({ id }: { id: string }) {
           <Pressable style={styles.backBtn} onPress={goBack} accessibilityLabel="Close">
             <Ionicons name="close" size={20} color="#F1F1F1" />
           </Pressable>
-          <Pressable style={styles.favBtn} onPress={handleToggleFav}>
+          <Pressable
+            style={styles.favBtn}
+            onPress={handleToggleFav}
+            disabled={savingFav}
+            accessibilityLabel={fav ? 'Remove from saved quests' : 'Save this quest'}
+          >
             <Ionicons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? '#E74C3C' : '#6B7280'} />
           </Pressable>
         </View>
+
+        {favError && <Text style={styles.deleteError}>{favError}</Text>}
 
         <LinearGradient
           colors={[meta.bgColor, 'transparent']}

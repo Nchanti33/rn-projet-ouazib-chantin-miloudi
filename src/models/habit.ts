@@ -41,6 +41,7 @@ export function isCustomHabitId(id: string): boolean {
 export type HabitFilters = {
   search: string;
   category: HabitCategory | 'all';
+  favoritesOnly: boolean;
 };
 
 export const XP_BY_DIFFICULTY: Record<HabitDifficulty, number> = {
@@ -49,12 +50,18 @@ export const XP_BY_DIFFICULTY: Record<HabitDifficulty, number> = {
   hard: 200,
 };
 
-export function matchesFilters(habit: Habit, filters: HabitFilters): boolean {
+/** `favoriteIds`: ids of the habits the user saved. */
+export function matchesFilters(
+  habit: Habit,
+  filters: HabitFilters,
+  favoriteIds: Set<string>
+): boolean {
   const matchesSearch =
     filters.search === '' ||
     habit.name.toLowerCase().includes(filters.search.toLowerCase()) ||
     habit.description.toLowerCase().includes(filters.search.toLowerCase());
   const matchesCategory =
     filters.category === 'all' || habit.category === filters.category;
-  return matchesSearch && matchesCategory;
+  const matchesFavorites = !filters.favoritesOnly || favoriteIds.has(habit.id);
+  return matchesSearch && matchesCategory && matchesFavorites;
 }
