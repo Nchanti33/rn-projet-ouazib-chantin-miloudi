@@ -1,11 +1,11 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ComponentProps } from 'react';
 
 import { goBack } from '@/lib/navigation';
+import { BottomSheet } from '@/components/bottom-sheet';
 import { QuestCompleteOverlay } from '@/components/quest-complete-overlay';
 import { StatGainChips } from '@/components/stat-gain-chips';
 import { StatusMessage } from '@/components/status-message';
@@ -22,6 +22,14 @@ type Celebration = Omit<ComponentProps<typeof QuestCompleteOverlay>, 'onContinue
 
 export default function HabitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <BottomSheet>
+      <HabitDetail id={id} />
+    </BottomSheet>
+  );
+}
+
+function HabitDetail({ id }: { id: string }) {
   const { state } = useHabit(id);
   const { authState } = useAuthContext();
   const { state: profileState } = useProfile();
@@ -41,14 +49,12 @@ export default function HabitDetailScreen() {
   if (!ownHabit && state.status === 'loading') return <StatusMessage type="loading" />;
   if (!ownHabit && state.status === 'notFound') {
     return (
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <View style={styles.notFound}>
-          <Text style={styles.notFoundText}>Quest not found</Text>
-          <Pressable onPress={goBack} style={styles.backBtn}>
-            <Text style={styles.backBtnText}>Go back</Text>
-          </Pressable>
-        </View>
-      </SafeAreaView>
+      <View style={styles.notFound}>
+        <Text style={styles.notFoundText}>Quest not found</Text>
+        <Pressable onPress={goBack}>
+          <Text style={styles.backBtnText}>Go back</Text>
+        </Pressable>
+      </View>
     );
   }
 
@@ -107,11 +113,15 @@ export default function HabitDetailScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+    <>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
+      >
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={goBack}>
-            <Ionicons name="arrow-back" size={20} color="#F1F1F1" />
+          <Pressable style={styles.backBtn} onPress={goBack} accessibilityLabel="Close">
+            <Ionicons name="close" size={20} color="#F1F1F1" />
           </Pressable>
           <Pressable style={styles.favBtn} onPress={handleToggleFav}>
             <Ionicons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? '#E74C3C' : '#6B7280'} />
@@ -196,7 +206,7 @@ export default function HabitDetailScreen() {
       </ScrollView>
 
       {celebration && <QuestCompleteOverlay {...celebration} onContinue={goBack} />}
-    </SafeAreaView>
+    </>
   );
 }
 
@@ -211,7 +221,6 @@ function StatCard({ icon, label, value, color }: { icon: string; label: string; 
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#0A0A14' },
   scroll: { padding: 20, gap: 20, paddingBottom: 48 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   backBtn: {
@@ -294,7 +303,7 @@ const styles = StyleSheet.create({
   ownerBtnText: { fontSize: 14, fontWeight: '800' },
   deleteError: { fontSize: 13, color: '#E74C3C' },
   cancelText: { fontSize: 13, color: '#6B7280' },
-  notFound: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  notFound: { flex: 1, minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 16 },
   notFoundText: { fontSize: 18, fontWeight: '700', color: '#F1F1F1' },
   backBtnText: { fontSize: 14, color: '#F39C12' },
 });

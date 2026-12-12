@@ -1,8 +1,7 @@
-import { useEffect, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
-  FadeIn,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -38,6 +37,7 @@ export function QuestCompleteOverlay({ habitName, xpEarned, statGains, before, o
   const barCount = before ? gains.length : 0;
 
   const shownXp = useCountUp(0, xpEarned, 900, 250);
+  const [visible, setVisible] = useState(true);
   const card = useSharedValue(0);
   const trophy = useSharedValue(0);
 
@@ -63,61 +63,77 @@ export function QuestCompleteOverlay({ habitName, xpEarned, statGains, before, o
     transform: [{ scale: trophy.get() }, { rotate: `${(1 - trophy.get()) * -35}deg` }],
   }));
 
+  // iOS can't close this modal and the quest sheet at once: there, wait for `onDismiss`
+  const close = () => {
+    setVisible(false);
+    if (Platform.OS !== 'ios') onContinue();
+  };
+
   return (
-    <Animated.View entering={FadeIn.duration(200)} style={styles.backdrop} accessibilityViewIsModal>
-      <Animated.View style={[styles.card, cardStyle]}>
-        <Animated.View style={[styles.trophy, trophyStyle]}>
-          <Ionicons name="trophy" size={38} color="#F39C12" />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={close}
+      onDismiss={Platform.OS === 'ios' ? onContinue : undefined}
+    >
+      <View style={styles.backdrop}>
+        <Animated.View style={[styles.card, cardStyle]}>
+          <Animated.View style={[styles.trophy, trophyStyle]}>
+            <Ionicons name="trophy" size={38} color="#F39C12" />
+          </Animated.View>
+
+          <View style={styles.titles}>
+            <Text style={styles.title} accessibilityRole="header">Quest complete!</Text>
+            <Text style={styles.habitName} numberOfLines={2}>{habitName}</Text>
+          </View>
+
+          <Text style={styles.xp}>+{shownXp} XP</Text>
+
+          {leveledUp && (
+            <View style={styles.levelUp}>
+              <Ionicons name="arrow-up-circle" size={16} color="#000" />
+              <Text style={styles.levelUpText}>Level {newLevel} reached</Text>
+            </View>
+          )}
+
+          {before ? (
+            <View style={styles.stats}>
+              {gains.map(({ key, value }, i) => (
+                <StatFillRow
+                  key={key}
+                  statKey={key}
+                  from={before.stats[key]}
+                  to={before.stats[key] + value}
+                  scale={scale}
+                  delay={STATS_DELAY + i * STATS_STAGGER}
+                />
+              ))}
+            </View>
+          ) : (
+            <StatGainChips gains={statGains} />
+          )}
+
+          <Pressable
+            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+            onPress={close}
+            accessibilityRole="button"
+          >
+            <Text style={styles.buttonText}>Continue</Text>
+          </Pressable>
         </Animated.View>
 
-        <View style={styles.titles}>
-          <Text style={styles.title} accessibilityRole="header">Quest complete!</Text>
-          <Text style={styles.habitName} numberOfLines={2}>{habitName}</Text>
-        </View>
-
-        <Text style={styles.xp}>+{shownXp} XP</Text>
-
-        {leveledUp && (
-          <View style={styles.levelUp}>
-            <Ionicons name="arrow-up-circle" size={16} color="#000" />
-            <Text style={styles.levelUpText}>Level {newLevel} reached</Text>
-          </View>
-        )}
-
-        {before ? (
-          <View style={styles.stats}>
-            {gains.map(({ key, value }, i) => (
-              <StatFillRow
-                key={key}
-                statKey={key}
-                from={before.stats[key]}
-                to={before.stats[key] + value}
-                scale={scale}
-                delay={STATS_DELAY + i * STATS_STAGGER}
-              />
-            ))}
-          </View>
-        ) : (
-          <StatGainChips gains={statGains} />
-        )}
-
-        <Pressable
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={onContinue}
-          accessibilityRole="button"
-        >
-          <Text style={styles.buttonText}>Continue</Text>
-        </Pressable>
-      </Animated.View>
-
-      <Confetti />
-    </Animated.View>
+        <Confetti />
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFill,
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
