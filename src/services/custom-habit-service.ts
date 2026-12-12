@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { XP_BY_DIFFICULTY, type Habit, type HabitInput } from '@/models/habit';
+import { getCustomStatGains } from '@/models/rewards';
 
 const COL = 'customHabits';
 
@@ -29,14 +30,17 @@ type CustomHabitDoc = {
 
 function toHabit(id: string, data: Partial<CustomHabitDoc>): Habit {
   const difficulty = data.difficulty ?? 'medium';
+  const category = data.category ?? 'lifestyle';
   return {
     id,
     ownerId: data.userId,
     name: data.name ?? 'Untitled quest',
     description: data.description ?? '',
-    category: data.category ?? 'lifestyle',
+    category,
     difficulty,
     xpReward: data.xpReward ?? XP_BY_DIFFICULTY[difficulty],
+    // Computed, not stored: changing the category / difficulty updates them automatically
+    statGains: getCustomStatGains(category, difficulty),
     duration: data.duration,
   };
 }

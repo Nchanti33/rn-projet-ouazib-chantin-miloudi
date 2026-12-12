@@ -15,6 +15,7 @@ import {
   updateCustomHabit,
 } from '@/services/custom-habit-service';
 import { XP_BY_DIFFICULTY, type Habit, type HabitInput } from '@/models/habit';
+import { getCustomStatGains } from '@/models/rewards';
 
 export type CustomHabitsState =
   | { status: 'guest' }
@@ -98,6 +99,7 @@ export function CustomHabitsProvider({ children }: { children: ReactNode }) {
                     name: input.name.trim(),
                     description: input.description.trim(),
                     xpReward: XP_BY_DIFFICULTY[input.difficulty],
+                    statGains: getCustomStatGains(input.category, input.difficulty),
                   }
                 : h
             ),
