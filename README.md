@@ -12,6 +12,7 @@ A gamified habit tracker built with React Native / Expo. Create your own quests,
 - **React Native 0.88 / Expo SDK 58 / React 19**
 - **Expo Router** — file-based navigation (Stack + Tabs + dynamic routes)
 - **Firebase** — Auth (email/password) + Firestore (4 collections)
+- **Wger API** — public exercise database, used as quest templates
 - **expo-notifications** — scheduled quest reminders (phone only)
 - **AsyncStorage** — onboarding answers and reminder settings, kept on the device
 - **react-native-reanimated v4** — spring animations
@@ -50,6 +51,18 @@ src/
 ├── lib/           # Firebase init, navigation and haptics helpers
 └── components/    # Reusable UI
 ```
+
+---
+
+## Public API — Wger
+
+[Wger](https://wger.de/api/v2/) is a free exercise database, no key needed. Its exercises are offered as **quest templates** on the "New quest" screen, under *From the exercise library*.
+
+- **Service** (`src/services/exercise-service.ts`): `fetch('https://wger.de/api/v2/exerciseinfo/?language=2&limit=40')`, checks `response.ok` (throws otherwise), types the JSON as `WgerListResponse`, caches the list for the session.
+- **Model** (`src/models/exercise.ts`): typed API response and pure conversion `toExerciseTemplate`: English name, description without HTML, category (cardio or strength), difficulty from the equipment and number of muscles worked.
+- **Hook** (`src/hooks/use-exercise-templates.ts`): loading, error (with retry) and empty states, shown in the picker.
+
+Picking an exercise pre-fills the creation form: everything stays editable, and the quest is saved in `customHabits`.
 
 ---
 
@@ -158,7 +171,7 @@ Reminders use native notifications: they work in Expo Go or a development build,
 - The callback is wrapped in `useCallback` so it only runs on focus, not on every render. The refresh keeps the current list on screen (no full-screen loader) and shows only the pull-to-refresh indicator.
 
 ### Part D — Custom quests (CRUD, `customHabits` collection)
-- **Create**: the "New" button starts from a blank quest or from one of 17 **templates**, at least two per attribute. Templates that train your chosen attribute come first, and each card shows its XP and stat points.
+- **Create**: the "New" button starts from a blank quest, from one of 17 built-in **templates** (at least two per attribute, those that train your chosen attribute first), or from an exercise of the **Wger API**. Each card shows its XP and stat points.
 - **Read**: the Quest Board and the detail screen read the user's own quests.
 - **Update / Delete**: from the "⋯" menu of the detail screen (owner only).
 

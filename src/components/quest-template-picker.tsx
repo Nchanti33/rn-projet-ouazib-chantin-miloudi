@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,6 +14,8 @@ import Animated, {
 import { CATEGORY_META } from '@/data/habit-categories';
 import { QUEST_TEMPLATES, sortTemplatesByFocus, type QuestTemplate } from '@/data/quest-templates';
 import { useOnboardingContext } from '@/contexts/onboarding-context';
+import { useExerciseTemplates } from '@/hooks/use-exercise-templates';
+import type { ExerciseTemplate } from '@/models/exercise';
 import { getCustomStatGains } from '@/models/rewards';
 import { listStatGains, STAT_META } from '@/models/stats';
 import { tapHaptic } from '@/lib/haptics';
@@ -88,9 +90,70 @@ export function QuestTemplatePicker({ onChoose }: Props) {
             </View>
           ))}
         </View>
+
+        <View style={styles.sectionRow}>
+          <Ionicons name="barbell" size={13} color="#F39C12" />
+          <Text style={styles.section}>FROM THE EXERCISE LIBRARY</Text>
+        </View>
+        <Text style={styles.sectionHint}>Exercises from the free Wger database.</Text>
+        <ExerciseLibrary firstIndex={templates.length + 1} onChoose={(input) => choose(input)} />
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** Templates loaded from the Wger API, with their loading and error states. */
+function ExerciseLibrary({
+  firstIndex,
+  onChoose,
+}: {
+  firstIndex: number;
+  onChoose: (input: HabitInput) => void;
+}) {
+  const { state, reload } = useExerciseTemplates();
+
+  if (state.status === 'loading') {
+    return (
+      <View style={styles.libraryState}>
+        <ActivityIndicator color="#F39C12" />
+        <Text style={styles.libraryText}>Loading exercises…</Text>
+      </View>
+    );
+  }
+  if (state.status === 'error') {
+    return (
+      <View style={styles.libraryState} role="alert">
+        <Ionicons name="cloud-offline-outline" size={28} color="#E74C3C" />
+        <Text style={styles.libraryText}>{state.message}</Text>
+        <Pressable style={styles.retryBtn} onPress={reload} accessibilityRole="button">
+          <Text style={styles.retryText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  if (state.data.length === 0) {
+    return (
+      <View style={styles.libraryState}>
+        <Text style={styles.libraryText}>No exercises available right now.</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.grid}>
+      {state.data.map((t, i) => (
+        <View key={t.id} style={styles.cell}>
+          {/* Past the first rows, no extra delay: a long list must not take seconds to appear */}
+          <PopIn index={firstIndex + Math.min(i, 6)}>
+            <TemplateCard template={toQuestTemplate(t)} onPress={() => onChoose(t.input)} />
+          </PopIn>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function toQuestTemplate(t: ExerciseTemplate): QuestTemplate {
+  return { id: t.id, icon: t.input.category === 'cardio' ? 'walk' : 'barbell', input: t.input };
 }
 
 function TemplateCard({ template, onPress }: { template: QuestTemplate; onPress: () => void }) {
@@ -215,6 +278,19 @@ const styles = StyleSheet.create({
   blankSub: { fontSize: 12, color: '#8A8FA8' },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   section: { fontSize: 10, fontWeight: '800', color: '#6B7280', letterSpacing: 1.5 },
+  sectionHint: { fontSize: 12, color: '#6B7280', marginTop: -12 },
+  libraryState: {
+    alignItems: 'center',
+    gap: 10,
+    padding: 24,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: '#161622',
+  },
+  libraryText: { fontSize: 13, color: '#8A8FA8', textAlign: 'center' },
+  retryBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, backgroundColor: '#F39C12' },
+  retryText: { fontSize: 14, fontWeight: '700', color: '#000' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
   cell: { width: '50%', padding: 6 },
   card: {
