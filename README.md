@@ -1,6 +1,6 @@
 # QuestLog — RPG Habit Tracker
 
-A gamified habit tracker built with React Native / Expo. Complete daily habits to earn XP, level up your character, and keep a journal of every quest you complete.
+A gamified habit tracker built with React Native / Expo. Create your own quests, complete them to earn XP and attribute points, level up your character, and keep a journal of every quest you complete.
 
 **Team:** Ouazib · Chantin · Miloudi  
 **Course:** React Native — Chris CHEVALIER
@@ -11,9 +11,12 @@ A gamified habit tracker built with React Native / Expo. Complete daily habits t
 
 - **React Native 0.88 / Expo SDK 58 / React 19**
 - **Expo Router** — file-based navigation (Stack + Tabs + dynamic routes)
-- **Firebase** — Auth (email/password) + Firestore (3 collections)
-- **expo-linear-gradient** — card & hero gradients
+- **Firebase** — Auth (email/password) + Firestore (4 collections)
+- **expo-notifications** — scheduled quest reminders (phone only)
+- **AsyncStorage** — onboarding answers and reminder settings, kept on the device
 - **react-native-reanimated v4** — spring animations
+- **react-native-svg** — stat progress chart
+- **expo-linear-gradient**, **expo-haptics**, **@react-native-community/datetimepicker**
 - **@expo/vector-icons** (Ionicons)
 
 ---
@@ -24,20 +27,27 @@ A gamified habit tracker built with React Native / Expo. Complete daily habits t
 src/
 ├── app/           # Screens only — no fetch, no Firebase
 │   ├── _layout.tsx          # Root Stack + Providers
+│   ├── onboarding.tsx       # First-launch onboarding
+│   ├── settings.tsx         # Quest reminder settings
 │   ├── (tabs)/
 │   │   ├── _layout.tsx      # Tab navigator
 │   │   ├── index.tsx        # Quest Board (Part A)
 │   │   ├── journal.tsx      # Quest Journal — SectionList (Part C)
 │   │   ├── leaderboard.tsx  # Ranking of all heroes by XP
 │   │   └── profile.tsx      # Profile (Part B)
-│   ├── habits/[id].tsx      # Quest detail (dynamic route)
+│   ├── habits/
+│   │   ├── [id].tsx         # Quest detail (bottom sheet)
+│   │   ├── new.tsx          # Create a quest (blank or from a template)
+│   │   └── edit/[id].tsx    # Edit one of your quests
 │   └── auth/
 │       ├── login.tsx
 │       └── register.tsx
 ├── models/        # Types + pure functions (no side effects)
-├── services/      # All Firebase calls
+├── services/      # All Firebase / device storage / notification calls
 ├── hooks/         # State management per feature
-├── contexts/      # Shared state (Auth, Completions)
+├── contexts/      # Shared state (Auth, Completions, Custom habits, Favorites, Onboarding)
+├── data/          # Static content (categories, quest templates, onboarding texts)
+├── lib/           # Firebase init, navigation and haptics helpers
 └── components/    # Reusable UI
 ```
 
@@ -47,9 +57,12 @@ src/
 
 | Collection    | Purpose                   | CRUD Part |
 |---------------|---------------------------|-----------|
-| `favorites`   | User's saved quests       | A         |
-| `profiles`    | XP, stats, level, bio     | B         |
-| `completions` | Quest completion journal  | C         |
+| `favorites`    | User's saved quests (with a note) | A |
+| `profiles`     | Username, XP, stats, bio          | B |
+| `completions`  | Quest completion journal          | C |
+| `customHabits` | Quests created by the user        | D |
+
+The full rules are in [`firestore.rules`](firestore.rules). Paste them in Firebase Console → Firestore Database → Rules and publish: pushing the file does not deploy them.
 
 ### `completions` schema (Part C)
 
@@ -65,7 +78,7 @@ src/
 | `completedAt`   | string   | ISO 8601 date                                 |
 | `note`          | string?  | Optional journal note written by the user     |
 
-Recommended Firestore rule so each user only reads and writes their own completions:
+Each user only reads and writes their own completions:
 
 ```
 match /completions/{id} {
@@ -74,7 +87,7 @@ match /completions/{id} {
 }
 ```
 
-The leaderboard reads every profile, so signed-in users must be able to read `profiles` (only the owner can write):
+The leaderboard reads every profile, so signed-in users can read `profiles` (only the owner can write). That's why the email is **not** stored in the profile: it comes from Firebase Auth, so other players can't read it. Old profiles lose their `email` field the next time their owner loads them.
 
 ```
 match /profiles/{uid} {
@@ -92,19 +105,29 @@ match /profiles/{uid} {
 3. Copy `.env.example` to `.env` and fill in your Firebase credentials
 4. `npx expo start`
 
+Reminders use native notifications: they work in Expo Go or a development build, not on the web.
+
 ### Firebase setup
 - Enable **Email/Password** auth in Firebase Console → Authentication → Sign-in method
 - Create Firestore database in production mode
+- Publish the rules from [`firestore.rules`](firestore.rules)
 
 ---
 
 ## Features
 
-### Part A — Favorites (CRUD)
-- Browse the quests you created
-- Tap a habit card to open the detail screen
-- Toggle the heart icon to add/remove from favorites
-- Filter by category or search by name
+### Onboarding
+- Shown on the first launch, before any account is needed. The answers are saved on the device.
+- The user picks the attribute to improve first (Strength, Stamina, Flexibility, Mind or Intelligence) and gets a hero class (Warrior, Ranger, Monk, Sage, Scholar).
+- A practice quest shows the reward (+50 XP, +1 point) and a preview of the progress chart. It is written to the journal once the user has an account.
+- The user picks a daily goal (1–3 quests a day) and can turn on a **reminder**, choosing its time and days right there.
+
+### Part A — Quest Board & Favorites (CRUD)
+- The Quest Board lists the quests you created. Those that train the attribute chosen in the onboarding come first.
+- Tap a quest to open its detail in a bottom sheet. It doesn't scroll or resize: everything fits, and a long description is cut to one line. Tap it to read the whole text in a popup.
+- Toggle the heart icon to add/remove from favorites, and write a note on a favorite from the Profile tab.
+- Filter by category, by favorites, or search by name.
+- Completing a quest opens an animated celebration (confetti, XP, stat bars, vibration).
 
 ### Part B — Profile (CRUD)
 - Register / sign in with Firebase Auth
@@ -134,6 +157,11 @@ match /profiles/{uid} {
 - `useFocusEffect` runs each time the tab **gains focus**. We use it to re-fetch completions (and the profile XP) from Firestore, so a quest completed on the detail screen, or on another device (web vs phone), appears as soon as you come back to the tab.
 - The callback is wrapped in `useCallback` so it only runs on focus, not on every render. The refresh keeps the current list on screen (no full-screen loader) and shows only the pull-to-refresh indicator.
 
+### Part D — Custom quests (CRUD, `customHabits` collection)
+- **Create**: the "New" button starts from a blank quest or from one of 17 **templates**, at least two per attribute. Templates that train your chosen attribute come first, and each card shows its XP and stat points.
+- **Read**: the Quest Board and the detail screen read the user's own quests.
+- **Update / Delete**: from the "⋯" menu of the detail screen (owner only).
+
 ### Character stats & quest rewards
 
 **Stats** (`src/models/stats.ts`): every hero has five attributes — **Strength, Stamina, Flexibility, Mind, Intelligence** — stored in `profiles.stats` and shown as bars on the Profile tab.
@@ -141,6 +169,7 @@ match /profiles/{uid} {
 **Rewards depend on the quest** (`src/models/rewards.ts`, pure functions):
 - **XP** comes from the difficulty chosen when creating the quest: 50 / 100 / 200.
 - **Stat gains**: each category trains one stat, and the quest size sets the points (easy +1, medium +2, hard +3).
+
 
 | Category    | Stat         |
 |-------------|--------------|
@@ -150,8 +179,15 @@ match /profiles/{uid} {
 | Mindfulness | Mind         |
 | Learning    | Intelligence |
 | Lifestyle   | — (XP only)  |
+
 - The gains are shown on the quest detail screen and saved on the completion, so deleting a completion removes exactly the XP and stats it gave (never below 0, atomic `increment`).
+- The Journal tab shows a **progress chart** of the stat points earned over time.
+- Profiles and completions from before the stats rework are converted when read: the old Endurance and Agility points count as Stamina.
 
 ### Leaderboard
 
 The **Ranking** tab (`src/app/(tabs)/leaderboard.tsx`) lists the top 50 heroes ordered by XP (`orderBy('totalXp', 'desc')`), with their level and stats. The top 3 get a medal and your own row is highlighted. It refreshes on focus and with pull-to-refresh.
+
+### Reminders
+
+The **Settings** screen (and the onboarding) schedule a local notification at the chosen time, on the chosen days (`src/services/notification-service.ts`). The settings are kept on the device, since each phone schedules its own notifications. A "Send a test" button checks that notifications work. On the web, reminders are not available.
