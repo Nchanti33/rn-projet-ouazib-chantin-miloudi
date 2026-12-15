@@ -20,6 +20,7 @@ import {
 } from '@/services/onboarding-service';
 import { applyRewards, fetchProfile } from '@/services/profile-service';
 import type { Completion, NewCompletion } from '@/models/completion';
+import { getErrorMessage } from '@/lib/errors';
 
 export type CompletionsState =
   | { status: 'guest' }
@@ -42,7 +43,7 @@ type CompletionsContextValue = {
 const CompletionsContext = createContext<CompletionsContextValue | null>(null);
 
 function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : 'Something went wrong';
+  return getErrorMessage(e, 'Could not load your journal');
 }
 
 export function CompletionsProvider({ children }: { children: ReactNode }) {

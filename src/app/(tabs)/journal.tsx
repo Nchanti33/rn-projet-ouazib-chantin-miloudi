@@ -48,7 +48,7 @@ export default function JournalScreen() {
   }
 
   if (state.status === 'error') {
-    return <StatusMessage type="error" message={state.message} onRetry={refresh} />;
+    return <StatusMessage type="error" title="Journal unavailable" message={state.message} onRetry={refresh} />;
   }
 
   return (

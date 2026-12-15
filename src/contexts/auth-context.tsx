@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import { login, logout, onAuthChange, register } from '@/services/auth-service';
 import { createProfile } from '@/services/profile-service';
 import { EMPTY_STATS } from '@/models/stats';
+import { getErrorMessage } from '@/lib/errors';
 
 type AuthState =
   | { status: 'loading' }
@@ -48,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setFormState({ status: 'idle' });
       return true;
     } catch (e) {
-      setFormState({ status: 'error', message: e instanceof Error ? e.message : 'Login failed' });
+      setFormState({ status: 'error', message: getErrorMessage(e, 'Could not sign you in') });
       return false;
     }
   }, []);
@@ -66,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setFormState({ status: 'idle' });
       return true;
     } catch (e) {
-      setFormState({ status: 'error', message: e instanceof Error ? e.message : 'Registration failed' });
+      setFormState({ status: 'error', message: getErrorMessage(e, 'Could not create your account') });
       return false;
     }
   }, []);

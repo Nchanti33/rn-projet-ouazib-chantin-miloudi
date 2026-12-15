@@ -9,6 +9,7 @@ import {
 } from '@/services/notification-service';
 import { loadReminder, saveReminder } from '@/services/reminder-service';
 import { DEFAULT_REMINDER, type ReminderSettings } from '@/models/reminder';
+import { getErrorMessage } from '@/lib/errors';
 
 /** Controller of the quest reminder: settings, permission and scheduling. */
 export function useReminder() {
@@ -47,7 +48,7 @@ export function useReminder() {
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(getErrorMessage(e, 'Could not update your reminder'));
     }
     setBusy(false);
   };

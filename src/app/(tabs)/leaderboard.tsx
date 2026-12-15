@@ -45,7 +45,7 @@ function Ranking({ currentUserId }: { currentUserId: string }) {
 
   if (state.status === 'loading') return <StatusMessage type="loading" />;
   if (state.status === 'error') {
-    return <StatusMessage type="error" message={state.message} onRetry={reload} />;
+    return <StatusMessage type="error" title="Ranking unavailable" message={state.message} onRetry={reload} />;
   }
 
   const myRank = state.data.findIndex((p) => p.id === currentUserId) + 1;

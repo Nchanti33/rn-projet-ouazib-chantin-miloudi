@@ -2,6 +2,7 @@ import { DarkTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { CrashScreen } from '@/components/crash-screen';
 import { AuthProvider } from '@/contexts/auth-context';
 import { CompletionsProvider } from '@/contexts/completions-context';
 import { CustomHabitsProvider } from '@/contexts/custom-habits-context';
@@ -12,6 +13,9 @@ SplashScreen.preventAutoHideAsync();
 
 // Keeps the tabs behind the quest sheet when a quest is opened directly from its URL
 export const unstable_settings = { anchor: '(tabs)' };
+
+// A screen that crashes while rendering shows our own screen (retry / back home), not a blank one
+export const ErrorBoundary = CrashScreen;
 
 // Every screen is dark: without this, the navigator flashes white between two screens in light mode
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: '#0A0A14' } };

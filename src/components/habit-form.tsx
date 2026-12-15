@@ -20,6 +20,7 @@ import {
   type HabitDifficulty,
   type HabitInput,
 } from '@/models/habit';
+import { getErrorMessage } from '@/lib/errors';
 
 const CATEGORIES = Object.keys(CATEGORY_META) as HabitCategory[];
 const DIFFICULTIES: HabitDifficulty[] = ['easy', 'medium', 'hard'];
@@ -60,7 +61,7 @@ export function HabitForm({ title, submitLabel, initialValue, onBack, onSubmit }
     try {
       await onSubmit({ name, description, category, difficulty, duration: parsedDuration });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(getErrorMessage(e, 'Could not save the quest'));
       setSubmitting(false);
     }
   };

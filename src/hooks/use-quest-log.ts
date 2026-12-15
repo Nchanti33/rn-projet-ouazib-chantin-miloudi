@@ -6,6 +6,7 @@ import {
   groupCompletionsByDate,
   type Completion,
 } from '@/models/completion';
+import { getErrorMessage } from '@/lib/errors';
 
 /**
  * Controller of the Journal screen (Part C).
@@ -36,7 +37,7 @@ export function useQuestLog() {
       await action();
       return true;
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Action failed');
+      setActionError(getErrorMessage(e, 'Could not update your journal'));
       return false;
     } finally {
       setBusyId(null);

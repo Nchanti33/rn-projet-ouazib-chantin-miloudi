@@ -19,6 +19,7 @@ import { useFavoritesContext } from '@/contexts/favorites-context';
 import { useHabit } from '@/hooks/use-habit';
 import { useProfile } from '@/hooks/use-profile';
 import type { HabitCategory } from '@/models/habit';
+import { getErrorMessage } from '@/lib/errors';
 
 type Celebration = Omit<ComponentProps<typeof QuestCompleteOverlay>, 'onContinue'>;
 
@@ -91,7 +92,7 @@ function HabitDetail({ id }: { id: string }) {
       if (favId) await removeFav(favId);
       goBack();
     } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : 'Could not delete the quest');
+      setDeleteError(getErrorMessage(e, 'Could not delete the quest'));
     }
   };
 
@@ -103,7 +104,7 @@ function HabitDetail({ id }: { id: string }) {
       if (favId) await removeFav(favId);
       else await addFav(habit);
     } catch (e) {
-      setFavError(e instanceof Error ? e.message : 'Could not update your saved quests');
+      setFavError(getErrorMessage(e, 'Could not update your saved quests'));
     }
     setSavingFav(false);
   };
@@ -131,7 +132,7 @@ function HabitDetail({ id }: { id: string }) {
         before: profile && { totalXp: profile.totalXp, stats: profile.stats },
       });
     } catch (e) {
-      setCompleteError(e instanceof Error ? e.message : 'Could not complete the quest');
+      setCompleteError(getErrorMessage(e, 'Could not complete the quest'));
       setCompleting(false);
     }
   };

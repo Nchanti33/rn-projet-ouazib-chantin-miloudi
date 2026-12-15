@@ -16,6 +16,7 @@ import {
 } from '@/services/custom-habit-service';
 import { XP_BY_DIFFICULTY, type Habit, type HabitInput } from '@/models/habit';
 import { getCustomStatGains } from '@/models/rewards';
+import { getErrorMessage } from '@/lib/errors';
 
 export type CustomHabitsState =
   | { status: 'guest' }
@@ -36,7 +37,7 @@ type CustomHabitsContextValue = {
 const CustomHabitsContext = createContext<CustomHabitsContextValue | null>(null);
 
 function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : 'Something went wrong';
+  return getErrorMessage(e, 'Could not load your quests');
 }
 
 export function CustomHabitsProvider({ children }: { children: ReactNode }) {

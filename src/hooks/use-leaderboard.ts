@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { fetchLeaderboard } from '@/services/profile-service';
 import type { UserProfile } from '@/models/user-profile';
+import { getErrorMessage } from '@/lib/errors';
 
 type LeaderboardState =
   | { status: 'loading' }
@@ -21,7 +22,7 @@ export function useLeaderboard() {
       })
       .catch((e) => {
         if (!cancelled) {
-          setState({ status: 'error', message: e instanceof Error ? e.message : 'Unknown error' });
+          setState({ status: 'error', message: getErrorMessage(e, 'Could not load the ranking') });
         }
       })
       .finally(() => {

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { CATEGORY_META } from '@/data/habit-categories';
 import type { Favorite } from '@/models/favorite';
+import { getErrorMessage } from '@/lib/errors';
 
 type Props = {
   favorite: Favorite;
@@ -27,7 +28,7 @@ export function FavoriteRow({ favorite, onOpen, onSaveNote, onRemove }: Props) {
       await action();
       setEditing(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(getErrorMessage(e, 'Could not save your note'));
     }
     setBusy(false);
   };

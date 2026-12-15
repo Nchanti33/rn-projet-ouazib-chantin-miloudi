@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchProfile, updateProfile, deleteProfile } from '@/services/profile-service';
 import { useAuthContext } from '@/contexts/auth-context';
 import type { UserProfile } from '@/models/user-profile';
+import { getErrorMessage } from '@/lib/errors';
 
 type ProfileState =
   | { status: 'loading' }
@@ -30,7 +31,7 @@ export function useProfile() {
     fetchProfile(userId)
       .then((data) => setState(data ? { status: 'success', data } : { status: 'notFound' }))
       .catch((e) =>
-        setState({ status: 'error', message: e instanceof Error ? e.message : 'Error' })
+        setState({ status: 'error', message: getErrorMessage(e, 'Could not load your profile') })
       );
   }, [authState.status, userId, reloadCount]);
 

@@ -16,6 +16,7 @@ import {
 import { useAuthContext } from '@/contexts/auth-context';
 import type { Favorite } from '@/models/favorite';
 import type { Habit } from '@/models/habit';
+import { getErrorMessage } from '@/lib/errors';
 
 export type FavoritesState =
   | { status: 'guest' }
@@ -63,7 +64,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       })
       .catch((e) => {
         if (!cancelled) {
-          setState({ status: 'error', message: e instanceof Error ? e.message : 'Error' });
+          setState({ status: 'error', message: getErrorMessage(e, 'Could not load your saved quests') });
         }
       });
     return () => {

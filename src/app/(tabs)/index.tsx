@@ -37,7 +37,7 @@ export default function HabitCatalogueScreen() {
 
   if (state.status === 'loading') return <StatusMessage type="loading" />;
   if (state.status === 'error') {
-    return <StatusMessage type="error" message={state.message} onRetry={refresh} />;
+    return <StatusMessage type="error" title="Quest board unavailable" message={state.message} onRetry={refresh} />;
   }
 
   return (

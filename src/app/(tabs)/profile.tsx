@@ -70,7 +70,16 @@ export default function ProfileScreen() {
   }
 
   if (profileState.status === 'loading') return <StatusMessage type="loading" />;
-  if (profileState.status === 'error') return <StatusMessage type="empty" />;
+  if (profileState.status === 'error') {
+    return (
+      <StatusMessage
+        type="error"
+        title="Profile unavailable"
+        message={profileState.message}
+        onRetry={refreshProfile}
+      />
+    );
+  }
   if (profileState.status === 'notFound') return <StatusMessage type="empty" />;
 
   const profile = profileState.status === 'success' ? profileState.data : null;
