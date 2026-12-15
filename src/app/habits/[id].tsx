@@ -1,12 +1,13 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ComponentProps } from 'react';
 
-import { BottomSheet, SheetDragArea, useSheet } from '@/components/bottom-sheet';
+import { BottomSheet, SHEET_HEADER_SPACE, SheetHeader, useSheet } from '@/components/bottom-sheet';
 import { Reveal } from '@/components/onboarding/reveal';
 import { QuestCompleteOverlay } from '@/components/quest-complete-overlay';
+import { QuestDescription } from '@/components/quest-description';
 import { StatGainChips } from '@/components/stat-gain-chips';
 import { StatusMessage } from '@/components/status-message';
 import { MoreButton, QuestActionsMenu, useActionsMenu } from '@/components/quest-actions-menu';
@@ -53,16 +54,18 @@ function HabitDetail({ id }: { id: string }) {
   if (!ownHabit && state.status === 'loading') {
     return (
       <>
-        <SheetDragArea />
-        <StatusMessage type="loading" />
+        <SheetHeader />
+        <View style={styles.placeholder}>
+          <StatusMessage type="loading" />
+        </View>
       </>
     );
   }
   if (!ownHabit && state.status === 'notFound') {
     return (
       <>
-        <SheetDragArea />
-        <View style={styles.notFound}>
+        <SheetHeader />
+        <View style={[styles.placeholder, styles.notFound]}>
           <Text style={styles.notFoundText}>Quest not found</Text>
           <Pressable onPress={goBack}>
             <Text style={styles.backBtnText}>Go back</Text>
@@ -135,8 +138,7 @@ function HabitDetail({ id }: { id: string }) {
 
   return (
     <>
-      {/* Fixed above the scroll: dragging the toolbar (or the grabber) pulls the sheet down */}
-      <SheetDragArea>
+      <SheetHeader>
         <View style={styles.topBar}>
           <Pressable style={styles.backBtn} onPress={goBack} accessibilityLabel="Close">
             <Ionicons name="close" size={20} color="#F1F1F1" />
@@ -153,13 +155,10 @@ function HabitDetail({ id }: { id: string }) {
             {isOwner && <MoreButton menu={menu} />}
           </View>
         </View>
-      </SheetDragArea>
+      </SheetHeader>
 
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
-        nestedScrollEnabled
-      >
+      {/* No scroll: everything fits in the sheet */}
+      <View style={styles.body}>
         {favError && <Text style={styles.deleteError}>{favError}</Text>}
         {deleteError && <Text style={styles.deleteError}>{deleteError}</Text>}
 
@@ -177,7 +176,9 @@ function HabitDetail({ id }: { id: string }) {
                 {meta.label.toUpperCase()}
               </Text>
             </View>
-            <Text style={styles.habitName}>{habit.name}</Text>
+            <Text style={styles.habitName} numberOfLines={2}>
+              {habit.name}
+            </Text>
           </LinearGradient>
         </Reveal>
 
@@ -197,7 +198,7 @@ function HabitDetail({ id }: { id: string }) {
         {habit.description !== '' && (
           <Reveal delay={320} style={styles.descCard}>
             <Text style={styles.descTitle}>DESCRIPTION</Text>
-            <Text style={styles.descText}>{habit.description}</Text>
+            <QuestDescription title={habit.name} description={habit.description} />
           </Reveal>
         )}
 
@@ -212,7 +213,7 @@ function HabitDetail({ id }: { id: string }) {
             {!isAuthenticated ? 'Sign in to Complete' : completing ? 'Completing...' : 'Complete Quest'}
           </Text>
         </Pressable>
-      </ScrollView>
+      </View>
 
       {isOwner && (
         <QuestActionsMenu
@@ -240,14 +241,13 @@ function StatCard({ icon, label, value, color }: { icon: string; label: string; 
 }
 
 const SCREEN_PADDING = 20;
-const GRABBER_HEIGHT = 28;
 const TOP_BUTTON_SIZE = 40;
 const TOP_BAR_BOTTOM = 10;
 /** The actions menu opens just below the "⋯" button. */
-const MENU_TOP = GRABBER_HEIGHT + TOP_BUTTON_SIZE + TOP_BAR_BOTTOM + 8;
+const MENU_TOP = SHEET_HEADER_SPACE + TOP_BUTTON_SIZE + TOP_BAR_BOTTOM + 8;
 
 const styles = StyleSheet.create({
-  scroll: { padding: SCREEN_PADDING, paddingTop: 4, gap: 20, paddingBottom: 48 },
+  body: { padding: SCREEN_PADDING, paddingTop: 4, gap: 12, paddingBottom: 20 },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -276,18 +276,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
   },
-  heroGradient: { borderRadius: 16, padding: 24, gap: 10 },
+  heroGradient: { borderRadius: 16, padding: 18, gap: 8 },
   categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   categoryLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
-  habitName: { fontSize: 26, fontWeight: '900', color: '#F1F1F1', lineHeight: 32 },
+  habitName: { fontSize: 24, fontWeight: '900', color: '#F1F1F1', lineHeight: 30 },
   statsRow: { flexDirection: 'row', gap: 10 },
   statCard: {
     flex: 1,
     backgroundColor: '#161622',
     borderRadius: 12,
-    padding: 14,
+    padding: 12,
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
   },
@@ -296,13 +296,12 @@ const styles = StyleSheet.create({
   descCard: {
     backgroundColor: '#161622',
     borderRadius: 14,
-    padding: 18,
-    gap: 10,
+    padding: 14,
+    gap: 8,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.06)',
   },
   descTitle: { fontSize: 10, fontWeight: '800', color: '#4B5563', letterSpacing: 1.5 },
-  descText: { fontSize: 14, color: '#8A8FA8', lineHeight: 22 },
   completeBtn: {
     backgroundColor: '#F39C12',
     flexDirection: 'row',
@@ -319,7 +318,8 @@ const styles = StyleSheet.create({
   },
   completeBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
   deleteError: { fontSize: 13, color: '#E74C3C' },
-  notFound: { flex: 1, minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  placeholder: { height: 300 },
+  notFound: { alignItems: 'center', justifyContent: 'center', gap: 16 },
   notFoundText: { fontSize: 18, fontWeight: '700', color: '#F1F1F1' },
   backBtnText: { fontSize: 14, color: '#F39C12' },
 });
