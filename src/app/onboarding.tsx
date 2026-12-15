@@ -33,9 +33,12 @@ export default function OnboardingScreen() {
         label: describeReminder(settings),
         enabled: settings.enabled,
         blocked,
+        settings,
+        busy,
         onToggle: () => {
           if (!busy) update({ enabled: !settings.enabled });
         },
+        onChange: update,
       }
     : null;
 

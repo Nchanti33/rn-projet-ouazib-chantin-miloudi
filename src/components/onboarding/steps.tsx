@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { ChoiceCard } from '@/components/onboarding/choice-card';
+import { ReminderSchedule } from '@/components/reminder-schedule';
 import { Reveal } from '@/components/onboarding/reveal';
 import { StatFillRow } from '@/components/stat-fill-row';
 import { StatProgressChart } from '@/components/stat-progress-chart';
@@ -16,6 +17,7 @@ import {
 } from '@/data/onboarding';
 import { useCountUp } from '@/hooks/use-count-up';
 import type { Obstacle, OnboardingAnswers } from '@/models/onboarding';
+import type { ReminderSettings } from '@/models/reminder';
 import { STAT_KEYS, STAT_META, type StatKey } from '@/models/stats';
 
 type QuestionProps = {
@@ -141,7 +143,15 @@ function DemoReward({ focus }: { focus: StatKey }) {
 
 type CommitProps = QuestionProps & {
   /** Null where reminders don't exist (web). */
-  reminder: { label: string; enabled: boolean; blocked: boolean; onToggle: () => void } | null;
+  reminder: {
+    label: string;
+    enabled: boolean;
+    blocked: boolean;
+    settings: ReminderSettings;
+    busy: boolean;
+    onToggle: () => void;
+    onChange: (change: Partial<ReminderSettings>) => void;
+  } | null;
 };
 
 /** A — Autorisation: the user commits to a pace, then may allow a daily reminder. */
@@ -171,10 +181,19 @@ export function CommitStep({ answers, onAnswer, reminder }: CommitProps) {
             selected={reminder.enabled}
             onPress={reminder.onToggle}
           />
+          {reminder.enabled && !reminder.blocked && (
+            <View style={styles.schedule}>
+              <ReminderSchedule
+                settings={reminder.settings}
+                disabled={reminder.busy}
+                onChange={reminder.onChange}
+              />
+            </View>
+          )}
           <Text style={styles.reminderHint}>
             {reminder.blocked
               ? 'Notifications are blocked on this phone. You can allow them later in Settings.'
-              : 'Optional. You can change the time and days in Settings.'}
+              : 'Optional. You can change it anytime in Settings.'}
           </Text>
         </Reveal>
       )}
@@ -254,6 +273,13 @@ const styles = StyleSheet.create({
   },
   reminder: { gap: 8, marginTop: 12 },
   reminderHint: { fontSize: 13, color: '#A0A5BA', lineHeight: 18 },
+  schedule: {
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: '#161622',
+  },
   centered: { alignItems: 'center' },
   centeredText: { textAlign: 'center' },
   emblem: {

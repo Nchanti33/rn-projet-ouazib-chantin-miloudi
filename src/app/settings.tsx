@@ -3,10 +3,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { StatusMessage } from '@/components/status-message';
-import { TimeField } from '@/components/time-field';
+import { ReminderSchedule } from '@/components/reminder-schedule';
 import { useReminder } from '@/hooks/use-reminder';
 import { goBack } from '@/lib/navigation';
-import { WEEKDAYS, describeReminder, toggleDay } from '@/models/reminder';
+import { describeReminder } from '@/models/reminder';
 
 export default function SettingsScreen() {
   const { supported, settings, loading, busy, blocked, error, update, sendTest } = useReminder();
@@ -56,38 +56,7 @@ export default function SettingsScreen() {
               {settings.enabled && (
                 <>
                   <View style={styles.separator} />
-                  <TimeField
-                    hour={settings.hour}
-                    minute={settings.minute}
-                    disabled={busy}
-                    onChange={update}
-                  />
-                  <View style={styles.separator} />
-                  <Text style={styles.label}>Days</Text>
-                  <View style={styles.days}>
-                    {WEEKDAYS.map((day) => {
-                      const selected = settings.days.includes(day.value);
-                      return (
-                        <Pressable
-                          key={day.value}
-                          style={({ pressed }) => [
-                            styles.day,
-                            selected && styles.daySelected,
-                            pressed && styles.pressed,
-                          ]}
-                          onPress={() => update({ days: toggleDay(settings.days, day.value) })}
-                          disabled={busy}
-                          accessibilityRole="checkbox"
-                          accessibilityLabel={day.label}
-                          accessibilityState={{ checked: selected }}
-                        >
-                          <Text style={[styles.dayText, selected && styles.dayTextSelected]}>
-                            {day.short}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  <ReminderSchedule settings={settings} disabled={busy} onChange={update} />
                 </>
               )}
             </View>
@@ -148,19 +117,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, fontWeight: '700', color: '#F1F1F1' },
   hint: { fontSize: 14, color: '#A0A5BA', lineHeight: 20 },
   separator: { height: 1, backgroundColor: 'rgba(255,255,255,0.08)' },
-  days: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
-  day: {
-    flex: 1,
-    maxWidth: 44,
-    aspectRatio: 1,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-  },
-  daySelected: { backgroundColor: '#F39C12' },
-  dayText: { fontSize: 14, fontWeight: '700', color: '#A0A5BA' },
-  dayTextSelected: { color: '#000' },
   warning: { borderColor: 'rgba(231,76,60,0.5)' },
   button: {
     alignItems: 'center',
