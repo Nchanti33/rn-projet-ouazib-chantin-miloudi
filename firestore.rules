@@ -9,8 +9,10 @@ service cloud.firestore {
     }
 
     // Partie B — profils (l'id du document = uid)
+    // Lecture ouverte aux utilisateurs connectés : le leaderboard liste tous les profils.
     match /profiles/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
     }
 
     // Partie C — journal des quêtes

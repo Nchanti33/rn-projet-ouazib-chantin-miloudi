@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -22,7 +23,6 @@ function toProfile(id: string, data: DocumentData): UserProfile {
   return {
     id,
     username: data.username ?? 'Anonymous',
-    email: data.email ?? '',
     totalXp: typeof data.totalXp === 'number' ? data.totalXp : 0,
     stats: normalizeStats(data.stats),
     bio: data.bio,
@@ -36,9 +36,15 @@ export async function createProfile(uid: string, data: Omit<UserProfile, 'id'>):
 }
 
 export async function fetchProfile(uid: string): Promise<UserProfile | null> {
-  const snap = await getDoc(doc(db, COL, uid));
+  const ref = doc(db, COL, uid);
+  const snap = await getDoc(ref);
   if (!snap.exists()) return null;
-  return toProfile(snap.id, snap.data());
+  const data = snap.data();
+  // Older profiles stored the email, which every signed-in user can read: strip it
+  if ('email' in data) {
+    updateDoc(ref, { email: deleteField() }).catch(() => {});
+  }
+  return toProfile(snap.id, data);
 }
 
 export async function updateProfile(uid: string, data: Partial<Omit<UserProfile, 'id'>>): Promise<void> {

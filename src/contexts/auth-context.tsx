@@ -59,7 +59,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await register(email, password);
       await createProfile(user.uid, {
         username,
-        email,
         totalXp: 0,
         stats: { ...EMPTY_STATS },
         createdAt: new Date().toISOString(),

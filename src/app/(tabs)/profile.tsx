@@ -98,7 +98,9 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.headerInfo}>
             <Text style={styles.username}>{profile.username}</Text>
-            <Text style={styles.email}>{profile.email}</Text>
+            {authState.status === 'authenticated' && authState.user.email ? (
+              <Text style={styles.email}>{authState.user.email}</Text>
+            ) : null}
           </View>
           <Pressable
             style={styles.logoutBtn}
