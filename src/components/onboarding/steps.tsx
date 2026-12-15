@@ -134,7 +134,7 @@ function DemoReward({ focus }: { focus: StatKey }) {
   return (
     <View style={styles.reward}>
       <Text style={styles.xp}>+{xp} XP</Text>
-      <StatFillRow statKey={focus} from={0} to={DEMO_POINTS} scale={10} delay={200} />
+      <StatFillRow statKey={focus} from={0} to={DEMO_POINTS} scale={3} delay={200} />
     </View>
   );
 }

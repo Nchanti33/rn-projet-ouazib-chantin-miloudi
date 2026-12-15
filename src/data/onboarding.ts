@@ -1,12 +1,13 @@
 import type { Completion } from '@/models/completion';
-import type { HabitCategory } from '@/models/habit';
+import { XP_BY_DIFFICULTY, type HabitCategory } from '@/models/habit';
+import { STAT_POINTS_BY_DIFFICULTY } from '@/models/rewards';
 import type { Obstacle } from '@/models/onboarding';
 import type { PendingPractice } from '@/services/onboarding-service';
 import { STAT_KEYS, type StatKey } from '@/models/stats';
 
-/** Reward of the practice quest of the onboarding. */
-export const PRACTICE_XP = 50;
-export const PRACTICE_POINTS = 4;
+/** Reward of the practice quest of the onboarding: a small (easy) quest. */
+export const PRACTICE_XP = XP_BY_DIFFICULTY.easy;
+export const PRACTICE_POINTS = STAT_POINTS_BY_DIFFICULTY.easy;
 
 /** Category the practice quest is filed under in the journal. */
 const PRACTICE_CATEGORY: Record<StatKey, HabitCategory> = {

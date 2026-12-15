@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +12,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { CATEGORY_META } from '@/data/habit-categories';
-import { QUEST_TEMPLATES, type QuestTemplate } from '@/data/quest-templates';
+import { QUEST_TEMPLATES, sortTemplatesByFocus, type QuestTemplate } from '@/data/quest-templates';
+import { useOnboardingContext } from '@/contexts/onboarding-context';
+import { getCustomStatGains } from '@/models/rewards';
+import { listStatGains, STAT_META } from '@/models/stats';
 import { tapHaptic } from '@/lib/haptics';
 import { useCloseScreen } from '@/components/pop-screen';
 import { XP_BY_DIFFICULTY, type HabitInput } from '@/models/habit';
@@ -28,6 +31,9 @@ type Props = {
 /** First step of "New quest": start from scratch or from a ready-made template. */
 export function QuestTemplatePicker({ onChoose }: Props) {
   const close = useCloseScreen();
+  const { answers } = useOnboardingContext();
+  const focus = answers?.focus;
+  const templates = useMemo(() => sortTemplatesByFocus(QUEST_TEMPLATES, focus), [focus]);
   const choose = (input: HabitInput | null) => {
     tapHaptic();
     onChoose(input);
@@ -74,7 +80,7 @@ export function QuestTemplatePicker({ onChoose }: Props) {
         </View>
 
         <View style={styles.grid}>
-          {QUEST_TEMPLATES.map((t, i) => (
+          {templates.map((t, i) => (
             <View key={t.id} style={styles.cell}>
               <PopIn index={i + 1}>
                 <TemplateCard template={t} onPress={() => choose(t.input)} />
@@ -90,6 +96,7 @@ export function QuestTemplatePicker({ onChoose }: Props) {
 function TemplateCard({ template, onPress }: { template: QuestTemplate; onPress: () => void }) {
   const { input, icon } = template;
   const meta = CATEGORY_META[input.category];
+  const gain = listStatGains(getCustomStatGains(input.category, input.difficulty))[0];
 
   return (
     <Pressable onPress={onPress} accessibilityLabel={`Template: ${input.name}`}>
@@ -114,6 +121,11 @@ function TemplateCard({ template, onPress }: { template: QuestTemplate; onPress:
                 <Ionicons name="flash" size={10} color="#F39C12" />
                 <Text style={styles.xpText}>+{XP_BY_DIFFICULTY[input.difficulty]}</Text>
               </View>
+              {gain && (
+                <Text style={[styles.statText, { color: STAT_META[gain.key].color }]}>
+                  +{gain.value} {STAT_META[gain.key].short}
+                </Text>
+              )}
               {input.duration != null && (
                 <View style={styles.duration}>
                   <Ionicons name="time-outline" size={11} color="#6B7280" />
@@ -226,7 +238,14 @@ const styles = StyleSheet.create({
   },
   cardName: { fontSize: 14, fontWeight: '800', color: '#F1F1F1' },
   cardCategory: { fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto', paddingTop: 6 },
+  cardFooter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 'auto',
+    paddingTop: 6,
+  },
   xpBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -239,6 +258,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   xpText: { fontSize: 11, fontWeight: '800', color: '#F39C12' },
+  statText: { fontSize: 11, fontWeight: '800' },
   duration: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   durationText: { fontSize: 11, color: '#6B7280' },
 });
