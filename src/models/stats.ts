@@ -1,6 +1,6 @@
-export type StatKey = 'strength' | 'agility' | 'endurance' | 'flexibility';
+export type StatKey = 'strength' | 'stamina' | 'flexibility' | 'mind' | 'intelligence';
 
-/** A character's attributes (Strength, Agility, Endurance, Flexibility). */
+/** A character's attributes (Strength, Stamina, Flexibility, Mind, Intelligence). */
 export type Stats = Record<StatKey, number>;
 
 /** Points granted by one quest — only the stats it trains are present. */
@@ -10,29 +10,51 @@ export type StatMeta = {
   label: string;
   short: string;
   color: string;
-  icon: 'barbell' | 'flash' | 'heart' | 'body';
+  icon: 'barbell' | 'heart' | 'body' | 'leaf' | 'bulb';
 };
 
-export const STAT_KEYS: StatKey[] = ['strength', 'agility', 'endurance', 'flexibility'];
+export const STAT_KEYS: StatKey[] = ['strength', 'stamina', 'flexibility', 'mind', 'intelligence'];
 
 export const STAT_META: Record<StatKey, StatMeta> = {
   strength: { label: 'Strength', short: 'STR', color: '#E74C3C', icon: 'barbell' },
-  agility: { label: 'Agility', short: 'AGI', color: '#2ECC71', icon: 'flash' },
-  endurance: { label: 'Endurance', short: 'END', color: '#E67E22', icon: 'heart' },
+  stamina: { label: 'Stamina', short: 'STA', color: '#E67E22', icon: 'heart' },
   flexibility: { label: 'Flexibility', short: 'FLX', color: '#9B59B6', icon: 'body' },
+  mind: { label: 'Mind', short: 'MND', color: '#1ABC9C', icon: 'leaf' },
+  intelligence: { label: 'Intelligence', short: 'INT', color: '#3498DB', icon: 'bulb' },
 };
 
-export const EMPTY_STATS: Stats = { strength: 0, agility: 0, endurance: 0, flexibility: 0 };
+export const EMPTY_STATS: Stats = { strength: 0, stamina: 0, flexibility: 0, mind: 0, intelligence: 0 };
 
-/** Turns whatever Firestore returned (missing on old profiles) into a complete Stats object. */
+export function isStatKey(value: unknown): value is StatKey {
+  return typeof value === 'string' && (STAT_KEYS as string[]).includes(value);
+}
+
+/**
+ * Stats from before the rework: Endurance became Stamina, Agility was removed.
+ * Their points are counted in Stamina so nobody loses progress.
+ */
+export const LEGACY_STAMINA_KEYS = ['endurance', 'agility'] as const;
+
+/** Turns whatever Firestore returned (missing on old profiles, old stat names) into a complete Stats object. */
 export function normalizeStats(raw: unknown): Stats {
-  const src = (raw ?? {}) as Partial<Record<StatKey, unknown>>;
-  const stats = { ...EMPTY_STATS };
-  for (const key of STAT_KEYS) {
+  const src = (raw ?? {}) as Record<string, unknown>;
+  const read = (key: string) => {
     const value = src[key];
-    if (typeof value === 'number' && Number.isFinite(value)) stats[key] = Math.max(0, value);
-  }
+    return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
+  };
+  const stats = { ...EMPTY_STATS };
+  for (const key of STAT_KEYS) stats[key] = read(key);
+  for (const key of LEGACY_STAMINA_KEYS) stats.stamina += read(key);
   return stats;
+}
+
+/** Same as normalizeStats, for the points of one quest: keeps only the stats it trains. */
+export function normalizeStatGains(raw: unknown): StatGains | undefined {
+  if (raw == null || typeof raw !== 'object') return undefined;
+  const stats = normalizeStats(raw);
+  const gains: StatGains = {};
+  for (const key of STAT_KEYS) if (stats[key] > 0) gains[key] = stats[key];
+  return gains;
 }
 
 /** Value of a full stat bar: the best stat, with a floor so a fresh character isn't full. */

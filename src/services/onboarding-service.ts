@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { HabitCategory } from '@/models/habit';
 import type { OnboardingAnswers } from '@/models/onboarding';
-import type { StatGains } from '@/models/stats';
+import { isStatKey, normalizeStatGains, type StatGains } from '@/models/stats';
 
 const KEY = 'questlog.onboarding';
 
@@ -11,7 +11,13 @@ type StoredOnboarding = { answers: OnboardingAnswers | null };
 /** Null when the onboarding was never finished on this device. */
 export async function loadOnboarding(): Promise<StoredOnboarding | null> {
   const raw = await AsyncStorage.getItem(KEY);
-  return raw ? (JSON.parse(raw) as StoredOnboarding) : null;
+  if (!raw) return null;
+  const stored = JSON.parse(raw) as StoredOnboarding;
+  // Focus chosen before the stats rework (agility / endurance): now Stamina
+  if (stored.answers && !isStatKey(stored.answers.focus)) {
+    stored.answers = { ...stored.answers, focus: 'stamina' };
+  }
+  return stored;
 }
 
 export async function saveOnboarding(answers: OnboardingAnswers | null): Promise<void> {
@@ -39,7 +45,9 @@ export async function savePendingPractice(practice: PendingPractice): Promise<vo
 
 export async function loadPendingPractice(): Promise<PendingPractice | null> {
   const raw = await AsyncStorage.getItem(PRACTICE_KEY);
-  return raw ? (JSON.parse(raw) as PendingPractice) : null;
+  if (!raw) return null;
+  const practice = JSON.parse(raw) as PendingPractice;
+  return { ...practice, statGains: normalizeStatGains(practice.statGains) ?? {} };
 }
 
 export async function clearPendingPractice(): Promise<void> {

@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { UserProfile } from '@/models/user-profile';
-import { STAT_KEYS, normalizeStats, type StatGains } from '@/models/stats';
+import { LEGACY_STAMINA_KEYS, STAT_KEYS, normalizeStats, type StatGains } from '@/models/stats';
 
 const COL = 'profiles';
 
@@ -44,7 +44,15 @@ export async function fetchProfile(uid: string): Promise<UserProfile | null> {
   if ('email' in data) {
     updateDoc(ref, { email: deleteField() }).catch(() => {});
   }
-  return toProfile(snap.id, data);
+  const profile = toProfile(snap.id, data);
+  // Stats from before the rework (agility / endurance): fold them into Stamina
+  const oldStats = (data.stats ?? {}) as Record<string, unknown>;
+  if (LEGACY_STAMINA_KEYS.some((key) => key in oldStats)) {
+    const updates: Record<string, unknown> = { 'stats.stamina': profile.stats.stamina };
+    for (const key of LEGACY_STAMINA_KEYS) updates[`stats.${key}`] = deleteField();
+    await updateDoc(ref, updates).catch(() => {});
+  }
+  return profile;
 }
 
 export async function updateProfile(uid: string, data: Partial<Omit<UserProfile, 'id'>>): Promise<void> {

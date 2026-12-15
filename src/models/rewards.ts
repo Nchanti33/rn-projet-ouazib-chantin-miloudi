@@ -1,24 +1,21 @@
 import type { HabitCategory, HabitDifficulty } from './habit';
 import type { StatGains, StatKey } from './stats';
 
-const DIFFICULTY_MULTIPLIER: Record<HabitDifficulty, number> = { easy: 1, medium: 2, hard: 3 };
-
-/** Base stat points of a user-created quest, by category (before the difficulty multiplier). */
-const STATS_BY_HABIT_CATEGORY: Record<HabitCategory, StatGains> = {
-  strength: { strength: 2 },
-  cardio: { endurance: 2, agility: 1 },
-  flexibility: { flexibility: 2 },
-  mindfulness: { flexibility: 1, endurance: 1 },
-  learning: { endurance: 1 },
-  lifestyle: { endurance: 1, agility: 1 },
+/** The one stat each category trains (lifestyle quests only give XP). */
+export const STAT_BY_CATEGORY: Record<HabitCategory, StatKey | null> = {
+  strength: 'strength',
+  cardio: 'stamina',
+  flexibility: 'flexibility',
+  mindfulness: 'mind',
+  learning: 'intelligence',
+  lifestyle: null,
 };
 
-/** Stat points of a user-created quest: its category scaled by its difficulty. */
+/** Stat points by quest size: small +1, medium +2, large +3. */
+export const STAT_POINTS_BY_DIFFICULTY: Record<HabitDifficulty, number> = { easy: 1, medium: 2, hard: 3 };
+
+/** Stat points of a user-created quest: its category's stat, scaled by its difficulty. */
 export function getCustomStatGains(category: HabitCategory, difficulty: HabitDifficulty): StatGains {
-  const multiplier = DIFFICULTY_MULTIPLIER[difficulty];
-  const gains: StatGains = {};
-  for (const [key, value] of Object.entries(STATS_BY_HABIT_CATEGORY[category]) as [StatKey, number][]) {
-    gains[key] = value * multiplier;
-  }
-  return gains;
+  const stat = STAT_BY_CATEGORY[category];
+  return stat ? { [stat]: STAT_POINTS_BY_DIFFICULTY[difficulty] } : {};
 }

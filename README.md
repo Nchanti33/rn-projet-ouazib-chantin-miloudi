@@ -136,11 +136,20 @@ match /profiles/{uid} {
 
 ### Character stats & quest rewards
 
-**Stats** (`src/models/stats.ts`): every hero has four attributes — **Strength, Agility, Endurance, Flexibility** — stored in `profiles.stats` and shown as bars on the Profile tab.
+**Stats** (`src/models/stats.ts`): every hero has five attributes — **Strength, Stamina, Flexibility, Mind, Intelligence** — stored in `profiles.stats` and shown as bars on the Profile tab.
 
 **Rewards depend on the quest** (`src/models/rewards.ts`, pure functions):
 - **XP** comes from the difficulty chosen when creating the quest: 50 / 100 / 200.
-- **Stat gains** depend on the category (e.g. strength → Strength, cardio → Endurance + Agility, flexibility → Flexibility), then ×1 / ×2 / ×3 by difficulty.
+- **Stat gains**: each category trains one stat, and the quest size sets the points (easy +1, medium +2, hard +3).
+
+| Category    | Stat         |
+|-------------|--------------|
+| Strength    | Strength     |
+| Cardio      | Stamina      |
+| Flexibility | Flexibility  |
+| Mindfulness | Mind         |
+| Learning    | Intelligence |
+| Lifestyle   | — (XP only)  |
 - The gains are shown on the quest detail screen and saved on the completion, so deleting a completion removes exactly the XP and stats it gave (never below 0, atomic `increment`).
 
 ### Leaderboard

@@ -9,6 +9,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import { normalizeStatGains } from '@/models/stats';
 import { sortCompletions, type Completion, type NewCompletion } from '@/models/completion';
 
 const COL = 'completions';
@@ -24,7 +25,7 @@ function toCompletion(id: string, data: Partial<CompletionDoc>): Completion {
     habitName: data.habitName ?? 'Unknown quest',
     habitCategory: data.habitCategory ?? 'strength',
     xpEarned: data.xpEarned ?? 0,
-    statGains: data.statGains,
+    statGains: normalizeStatGains(data.statGains),
     completedAt: data.completedAt ?? new Date(0).toISOString(),
     note: data.note,
   };

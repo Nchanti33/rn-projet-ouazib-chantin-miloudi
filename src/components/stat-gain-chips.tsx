@@ -4,7 +4,7 @@ import { STAT_META, listStatGains, type StatGains } from '@/models/stats';
 
 type Props = {
   gains: StatGains | undefined;
-  /** Smaller chips with the short label (STR, AGI…). */
+  /** Smaller chips with the short label (STR, STA…). */
   compact?: boolean;
 };
 

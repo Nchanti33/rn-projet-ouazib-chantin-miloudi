@@ -11,9 +11,10 @@ export const PRACTICE_POINTS = 4;
 /** Category the practice quest is filed under in the journal. */
 const PRACTICE_CATEGORY: Record<StatKey, HabitCategory> = {
   strength: 'strength',
-  agility: 'cardio',
-  endurance: 'cardio',
+  stamina: 'cardio',
   flexibility: 'flexibility',
+  mind: 'mindfulness',
+  intelligence: 'learning',
 };
 
 type FocusChoice = { goal: string; heroClass: string; heroText: string; demoQuest: string };
@@ -25,23 +26,29 @@ export const FOCUS_CHOICES: Record<StatKey, FocusChoice> = {
     heroText: 'You win by lifting a little more than yesterday.',
     demoQuest: '10 push-ups',
   },
-  agility: {
-    goal: 'Move faster',
-    heroClass: 'Ranger',
-    heroText: 'You win by staying light, quick and always in motion.',
-    demoQuest: '30 seconds of high knees',
-  },
-  endurance: {
+  stamina: {
     goal: 'Have more energy',
-    heroClass: 'Guardian',
-    heroText: 'You win by still standing when others stop.',
+    heroClass: 'Ranger',
+    heroText: 'You win by still running when others stop.',
     demoQuest: '5-minute brisk walk',
   },
   flexibility: {
     goal: 'Feel less stiff',
     heroClass: 'Monk',
-    heroText: 'You win through calm, balance and control.',
+    heroText: 'You win through balance and control.',
     demoQuest: '2-minute stretch',
+  },
+  mind: {
+    goal: 'Feel calmer',
+    heroClass: 'Sage',
+    heroText: 'You win by keeping a clear head when things get loud.',
+    demoQuest: '2 minutes of slow breathing',
+  },
+  intelligence: {
+    goal: 'Learn new things',
+    heroClass: 'Scholar',
+    heroText: 'You win by knowing a little more every day.',
+    demoQuest: 'Read 5 pages',
   },
 };
 
