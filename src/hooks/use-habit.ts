@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchHabit, getCachedHabit } from '@/services/habit-service';
+import { useCustomHabitsContext } from '@/contexts/custom-habits-context';
 import { fetchCustomHabit } from '@/services/custom-habit-service';
-import { isCustomHabitId } from '@/models/habit';
 import type { Habit } from '@/models/habit';
 
 type HabitDetailState =
@@ -10,21 +9,29 @@ type HabitDetailState =
   | { status: 'success'; data: Habit };
 
 export function useHabit(id: string) {
+  const { habits } = useCustomHabitsContext();
   const [state, setState] = useState<HabitDetailState>(() => {
-    const cached = getCachedHabit(id);
-    return cached ? { status: 'success', data: cached } : { status: 'loading' };
+    const known = habits.find((h) => h.id === id);
+    return known ? { status: 'success', data: known } : { status: 'loading' };
   });
   const [reloadCount, setReloadCount] = useState(0);
+  const [initiallyKnown] = useState(() => habits.some((h) => h.id === id));
 
   useEffect(() => {
     // Opened from the catalogue: already on screen, nothing to load
-    if (reloadCount === 0 && getCachedHabit(id)) return;
-    (isCustomHabitId(id) ? fetchCustomHabit(id) : fetchHabit(id))
-      .then((data) =>
-        setState(data ? { status: 'success', data } : { status: 'notFound' })
-      )
-      .catch(() => setState({ status: 'notFound' }));
-  }, [id, reloadCount]);
+    if (reloadCount === 0 && initiallyKnown) return;
+    let cancelled = false;
+    fetchCustomHabit(id)
+      .then((data) => {
+        if (!cancelled) setState(data ? { status: 'success', data } : { status: 'notFound' });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ status: 'notFound' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, reloadCount, initiallyKnown]);
 
   const reload = useCallback(() => {
     setState({ status: 'loading' });

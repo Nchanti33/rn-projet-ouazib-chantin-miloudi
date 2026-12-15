@@ -14,25 +14,17 @@ import { useCustomHabitsContext } from '@/contexts/custom-habits-context';
 import { useOnboardingContext } from '@/contexts/onboarding-context';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useHabitFilters } from '@/hooks/use-habit-filters';
-import { useHabits } from '@/hooks/use-habits';
 import type { Habit } from '@/models/habit';
 import { sortByFocus } from '@/models/onboarding';
 import { STAT_META } from '@/models/stats';
 
 export default function HabitCatalogueScreen() {
-  const { state, reload } = useHabits();
-  const { habits: customHabits } = useCustomHabitsContext();
+  const { state, habits: customHabits, refresh } = useCustomHabitsContext();
   const { authState } = useAuthContext();
   const { state: onboarding, answers } = useOnboardingContext();
   const focus = answers?.focus;
-  // The user's own quests come first, then the API ones, starting with their chosen attribute
-  const allHabits = useMemo(
-    () => 
-      state.status === 'success'
-        ? [...customHabits, ...sortByFocus(state.data, focus)]
-        : customHabits,
-    [state, customHabits, focus]
-  );
+  // Quests that train the chosen attribute the most come first
+  const allHabits = useMemo(() => sortByFocus(customHabits, focus), [customHabits, focus]);
   const { width } = useWindowDimensions();
   const numColumns = width >= 768 ? 3 : 1;
 
@@ -45,7 +37,7 @@ export default function HabitCatalogueScreen() {
 
   if (state.status === 'loading') return <StatusMessage type="loading" />;
   if (state.status === 'error') {
-    return <StatusMessage type="error" message={state.message} onRetry={reload} />;
+    return <StatusMessage type="error" message={state.message} onRetry={refresh} />;
   }
 
   return (

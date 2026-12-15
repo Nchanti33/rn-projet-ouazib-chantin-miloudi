@@ -12,7 +12,6 @@ A gamified habit tracker built with React Native / Expo. Complete daily habits t
 - **React Native 0.88 / Expo SDK 58 / React 19**
 - **Expo Router** — file-based navigation (Stack + Tabs + dynamic routes)
 - **Firebase** — Auth (email/password) + Firestore (3 collections)
-- **Wger API** — exercise data as habit source
 - **expo-linear-gradient** — card & hero gradients
 - **react-native-reanimated v4** — spring animations
 - **@expo/vector-icons** (Ionicons)
@@ -36,7 +35,7 @@ src/
 │       ├── login.tsx
 │       └── register.tsx
 ├── models/        # Types + pure functions (no side effects)
-├── services/      # All Firebase / API calls
+├── services/      # All Firebase calls
 ├── hooks/         # State management per feature
 ├── contexts/      # Shared state (Auth, Completions)
 └── components/    # Reusable UI
@@ -58,7 +57,7 @@ src/
 |-----------------|----------|-----------------------------------------------|
 | `userId`        | string   | Firebase Auth uid of the owner                |
 | `username`      | string   | Display name at completion time               |
-| `habitId`       | string   | Id of the completed quest (Wger exercise)     |
+| `habitId`       | string   | Id of the completed quest                     |
 | `habitName`     | string   | Name of the quest                             |
 | `habitCategory` | string   | `strength`, `cardio`, `flexibility`, …        |
 | `xpEarned`      | number   | XP granted by this completion                 |
@@ -102,7 +101,7 @@ match /profiles/{uid} {
 ## Features
 
 ### Part A — Favorites (CRUD)
-- Browse habits from the Wger exercise API
+- Browse the quests you created
 - Tap a habit card to open the detail screen
 - Toggle the heart icon to add/remove from favorites
 - Filter by category or search by name
@@ -135,14 +134,13 @@ match /profiles/{uid} {
 - `useFocusEffect` runs each time the tab **gains focus**. We use it to re-fetch completions (and the profile XP) from Firestore, so a quest completed on the detail screen, or on another device (web vs phone), appears as soon as you come back to the tab.
 - The callback is wrapped in `useCallback` so it only runs on focus, not on every render. The refresh keeps the current list on screen (no full-screen loader) and shows only the pull-to-refresh indicator.
 
-### Character stats & rewards per exercise
+### Character stats & quest rewards
 
 **Stats** (`src/models/stats.ts`): every hero has four attributes — **Strength, Agility, Endurance, Flexibility** — stored in `profiles.stats` and shown as bars on the Profile tab.
 
-**Rewards depend on the exercise** (`src/models/rewards.ts`, pure functions, applied in `habit-service.ts`):
-- **Difficulty** comes from the Wger data: heaviest equipment (barbell / pull-up bar > dumbbell / kettlebell / cable > bench / band > bodyweight / mat) + number of muscles worked (+1 for cardio). Score < 2.5 → *easy*, < 4.5 → *medium*, otherwise *hard*.
-- **XP** = base XP of the difficulty (50 / 100 / 200) + 10 per primary muscle + 5 per secondary muscle, rounded to 5.
-- **Stat gains** depend on the body part (e.g. chest → Strength, calves → Agility + Endurance, cardio → Endurance + Agility), +1 Agility for bodyweight exercises, +1 Flexibility for mat / Swiss ball work, then ×1 / ×2 / ×3 by difficulty.
+**Rewards depend on the quest** (`src/models/rewards.ts`, pure functions):
+- **XP** comes from the difficulty chosen when creating the quest: 50 / 100 / 200.
+- **Stat gains** depend on the category (e.g. strength → Strength, cardio → Endurance + Agility, flexibility → Flexibility), then ×1 / ×2 / ×3 by difficulty.
 - The gains are shown on the quest detail screen and saved on the completion, so deleting a completion removes exactly the XP and stats it gave (never below 0, atomic `increment`).
 
 ### Leaderboard
