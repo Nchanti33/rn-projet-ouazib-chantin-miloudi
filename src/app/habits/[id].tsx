@@ -4,11 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ComponentProps } from 'react';
 
-import { goBack } from '@/lib/navigation';
-import { BottomSheet } from '@/components/bottom-sheet';
+import { BottomSheet, SheetDragArea, useSheet } from '@/components/bottom-sheet';
+import { Reveal } from '@/components/onboarding/reveal';
 import { QuestCompleteOverlay } from '@/components/quest-complete-overlay';
 import { StatGainChips } from '@/components/stat-gain-chips';
 import { StatusMessage } from '@/components/status-message';
+import { MoreButton, QuestActionsMenu, useActionsMenu } from '@/components/quest-actions-menu';
 import { CATEGORY_META } from '@/data/habit-categories';
 import { useAuthContext } from '@/contexts/auth-context';
 import { useCompletionsContext } from '@/contexts/completions-context';
@@ -31,6 +32,7 @@ export default function HabitDetailScreen() {
 
 function HabitDetail({ id }: { id: string }) {
   const { state } = useHabit(id);
+  const { close: goBack } = useSheet();
   const { authState } = useAuthContext();
   const { state: profileState } = useProfile();
   const { addCompletion } = useCompletionsContext();
@@ -38,8 +40,8 @@ function HabitDetail({ id }: { id: string }) {
   const [savingFav, setSavingFav] = useState(false);
   const [favError, setFavError] = useState<string | null>(null);
   const { habits: customHabits, deleteHabit } = useCustomHabitsContext();
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const menu = useActionsMenu();
 
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState<string | null>(null);
@@ -48,15 +50,25 @@ function HabitDetail({ id }: { id: string }) {
   // The user's own quest is read from the shared context so edits show up immediately
   const ownHabit = customHabits.find((h) => h.id === id);
 
-  if (!ownHabit && state.status === 'loading') return <StatusMessage type="loading" />;
+  if (!ownHabit && state.status === 'loading') {
+    return (
+      <>
+        <SheetDragArea />
+        <StatusMessage type="loading" />
+      </>
+    );
+  }
   if (!ownHabit && state.status === 'notFound') {
     return (
-      <View style={styles.notFound}>
-        <Text style={styles.notFoundText}>Quest not found</Text>
-        <Pressable onPress={goBack}>
-          <Text style={styles.backBtnText}>Go back</Text>
-        </Pressable>
-      </View>
+      <>
+        <SheetDragArea />
+        <View style={styles.notFound}>
+          <Text style={styles.notFoundText}>Quest not found</Text>
+          <Pressable onPress={goBack}>
+            <Text style={styles.backBtnText}>Go back</Text>
+          </Pressable>
+        </View>
+      </>
     );
   }
 
@@ -68,15 +80,15 @@ function HabitDetail({ id }: { id: string }) {
   const isAuthenticated = authState.status === 'authenticated';
   const isOwner = isAuthenticated && habit.ownerId === authState.user.uid;
 
+  // The menu asks for confirmation itself before calling this
   const handleDelete = async () => {
-    if (!confirmDelete) { setConfirmDelete(true); return; }
+    setDeleteError(null);
     try {
       await deleteHabit(habit.id);
       if (favId) await removeFav(favId);
       goBack();
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : 'Could not delete the quest');
-      setConfirmDelete(false);
     }
   };
 
@@ -123,60 +135,70 @@ function HabitDetail({ id }: { id: string }) {
 
   return (
     <>
+      {/* Fixed above the scroll: dragging the toolbar (or the grabber) pulls the sheet down */}
+      <SheetDragArea>
+        <View style={styles.topBar}>
+          <Pressable style={styles.backBtn} onPress={goBack} accessibilityLabel="Close">
+            <Ionicons name="close" size={20} color="#F1F1F1" />
+          </Pressable>
+          <View style={styles.topActions}>
+            <Pressable
+              style={styles.favBtn}
+              onPress={handleToggleFav}
+              disabled={savingFav}
+              accessibilityLabel={fav ? 'Remove from saved quests' : 'Save this quest'}
+            >
+              <Ionicons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? '#E74C3C' : '#6B7280'} />
+            </Pressable>
+            {isOwner && <MoreButton menu={menu} />}
+          </View>
+        </View>
+      </SheetDragArea>
+
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
       >
-        <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={goBack} accessibilityLabel="Close">
-            <Ionicons name="close" size={20} color="#F1F1F1" />
-          </Pressable>
-          <Pressable
-            style={styles.favBtn}
-            onPress={handleToggleFav}
-            disabled={savingFav}
-            accessibilityLabel={fav ? 'Remove from saved quests' : 'Save this quest'}
-          >
-            <Ionicons name={fav ? 'heart' : 'heart-outline'} size={22} color={fav ? '#E74C3C' : '#6B7280'} />
-          </Pressable>
-        </View>
-
         {favError && <Text style={styles.deleteError}>{favError}</Text>}
+        {deleteError && <Text style={styles.deleteError}>{deleteError}</Text>}
 
-        <LinearGradient
-          colors={[meta.bgColor, 'transparent']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroGradient}
-        >
-          <View style={styles.categoryRow}>
-            <Ionicons name="barbell-outline" size={14} color={meta.color} />
-            <Text style={[styles.categoryLabel, { color: meta.color }]}>
-              {meta.label.toUpperCase()}
-            </Text>
-          </View>
-          <Text style={styles.habitName}>{habit.name}</Text>
-        </LinearGradient>
+        {/* Each block slides in a little after the previous one, as the sheet lands */}
+        <Reveal delay={120}>
+          <LinearGradient
+            colors={[meta.bgColor, 'transparent']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroGradient}
+          >
+            <View style={styles.categoryRow}>
+              <Ionicons name="barbell-outline" size={14} color={meta.color} />
+              <Text style={[styles.categoryLabel, { color: meta.color }]}>
+                {meta.label.toUpperCase()}
+              </Text>
+            </View>
+            <Text style={styles.habitName}>{habit.name}</Text>
+          </LinearGradient>
+        </Reveal>
 
-        <View style={styles.statsRow}>
+        <Reveal delay={190} style={styles.statsRow}>
           <StatCard icon="flash" label="XP Reward" value={`+${habit.xpReward} XP`} color="#F39C12" />
           {habit.duration != null && (
             <StatCard icon="time-outline" label="Duration" value={`${habit.duration} min`} color="#2980B9" />
           )}
           <StatCard icon="barbell-outline" label="Difficulty" value={habit.difficulty.toUpperCase()} color={meta.color} />
-        </View>
+        </Reveal>
 
-        <View style={styles.descCard}>
+        <Reveal delay={260} style={styles.descCard}>
           <Text style={styles.descTitle}>STAT GAINS</Text>
           <StatGainChips gains={habit.statGains} />
-        </View>
+        </Reveal>
 
         {habit.description !== '' && (
-          <View style={styles.descCard}>
+          <Reveal delay={320} style={styles.descCard}>
             <Text style={styles.descTitle}>DESCRIPTION</Text>
             <Text style={styles.descText}>{habit.description}</Text>
-          </View>
+          </Reveal>
         )}
 
         {completeError && <Text style={styles.deleteError}>{completeError}</Text>}
@@ -190,36 +212,17 @@ function HabitDetail({ id }: { id: string }) {
             {!isAuthenticated ? 'Sign in to Complete' : completing ? 'Completing...' : 'Complete Quest'}
           </Text>
         </Pressable>
-
-        {isOwner && (
-          <View style={styles.ownerActions}>
-            {deleteError && <Text style={styles.deleteError}>{deleteError}</Text>}
-            <View style={styles.ownerRow}>
-              <Pressable
-                style={[styles.ownerBtn, styles.editBtn]}
-                onPress={() => router.push({ pathname: '/habits/edit/[id]', params: { id: habit.id } })}
-              >
-                <Ionicons name="pencil-outline" size={16} color="#F39C12" />
-                <Text style={[styles.ownerBtnText, { color: '#F39C12' }]}>Edit</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.ownerBtn, styles.deleteBtn, confirmDelete && styles.deleteBtnConfirm]}
-                onPress={handleDelete}
-              >
-                <Ionicons name="trash-outline" size={16} color={confirmDelete ? '#000' : '#E74C3C'} />
-                <Text style={[styles.ownerBtnText, { color: confirmDelete ? '#000' : '#E74C3C' }]}>
-                  {confirmDelete ? 'Confirm delete' : 'Delete'}
-                </Text>
-              </Pressable>
-            </View>
-            {confirmDelete && (
-              <Pressable onPress={() => setConfirmDelete(false)}>
-                <Text style={styles.cancelText}>Cancel</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
       </ScrollView>
+
+      {isOwner && (
+        <QuestActionsMenu
+          menu={menu}
+          top={MENU_TOP}
+          right={SCREEN_PADDING}
+          onEdit={() => router.push({ pathname: '/habits/edit/[id]', params: { id: habit.id } })}
+          onDelete={handleDelete}
+        />
+      )}
 
       {celebration && <QuestCompleteOverlay {...celebration} onContinue={goBack} />}
     </>
@@ -236,9 +239,23 @@ function StatCard({ icon, label, value, color }: { icon: string; label: string; 
   );
 }
 
+const SCREEN_PADDING = 20;
+const GRABBER_HEIGHT = 28;
+const TOP_BUTTON_SIZE = 40;
+const TOP_BAR_BOTTOM = 10;
+/** The actions menu opens just below the "⋯" button. */
+const MENU_TOP = GRABBER_HEIGHT + TOP_BUTTON_SIZE + TOP_BAR_BOTTOM + 8;
+
 const styles = StyleSheet.create({
-  scroll: { padding: 20, gap: 20, paddingBottom: 48 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  scroll: { padding: SCREEN_PADDING, paddingTop: 4, gap: 20, paddingBottom: 48 },
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: SCREEN_PADDING,
+    paddingBottom: TOP_BAR_BOTTOM,
+  },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   backBtn: {
     width: 40,
     height: 40,
@@ -301,24 +318,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   completeBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
-  ownerActions: { gap: 10, alignItems: 'center' },
-  ownerRow: { flexDirection: 'row', gap: 10, width: '100%' },
-  ownerBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  editBtn: { borderColor: 'rgba(243,156,18,0.5)' },
-  deleteBtn: { borderColor: 'rgba(231,76,60,0.5)' },
-  deleteBtnConfirm: { backgroundColor: '#E74C3C', borderColor: '#E74C3C' },
-  ownerBtnText: { fontSize: 14, fontWeight: '800' },
   deleteError: { fontSize: 13, color: '#E74C3C' },
-  cancelText: { fontSize: 13, color: '#6B7280' },
   notFound: { flex: 1, minHeight: 300, alignItems: 'center', justifyContent: 'center', gap: 16 },
   notFoundText: { fontSize: 18, fontWeight: '700', color: '#F1F1F1' },
   backBtnText: { fontSize: 14, color: '#F39C12' },

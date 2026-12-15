@@ -14,7 +14,11 @@ import {
   logCompletion,
   updateCompletion,
 } from '@/services/completion-service';
-import { applyRewards } from '@/services/profile-service';
+import {
+  clearPendingPractice,
+  loadPendingPractice,
+} from '@/services/onboarding-service';
+import { applyRewards, fetchProfile } from '@/services/profile-service';
 import type { Completion, NewCompletion } from '@/models/completion';
 
 export type CompletionsState =
@@ -72,6 +76,43 @@ export function CompletionsProvider({ children }: { children: ReactNode }) {
       });
     return () => {
       cancelled = true;
+    };
+  }, [userId, reloadCount]);
+
+  // The practice quest of the onboarding is written to the journal as soon as there is an
+  // account to write it to (right away, or after the user signs up / in).
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+
+    (async () => {
+      const pending = await loadPendingPractice();
+      if (!pending || cancelled) return;
+      // Just after a sign-up the profile may not exist yet: its XP would be lost, so wait
+      const profile = await fetchProfile(userId);
+      if (!profile) {
+        if (!cancelled) retry = setTimeout(() => setReloadCount((c) => c + 1), 1500);
+        return;
+      }
+      if (cancelled) return;
+      // Cleared first: a second run can never log it twice
+      await clearPendingPractice();
+      const created = await logCompletion({
+        ...pending,
+        username: profile.username,
+        habitId: 'onboarding-practice',
+        userId,
+      });
+      await applyRewards(userId, { xp: created.xpEarned, stats: created.statGains }, 1);
+      if (!cancelled) setReloadCount((c) => c + 1);
+    })().catch(() => {
+      // Not critical: the practice quest is a bonus, the app works without it
+    });
+
+    return () => {
+      cancelled = true;
+      if (retry) clearTimeout(retry);
     };
   }, [userId, reloadCount]);
 

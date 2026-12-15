@@ -8,6 +8,11 @@ export function successHaptic() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(ignoreUnsupported);
 }
 
+/** Warning vibration, before a destructive action is confirmed. */
+export function warningHaptic() {
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(ignoreUnsupported);
+}
+
 /** Light tap, when a stat bar has finished filling. */
 export function tapHaptic() {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignoreUnsupported);

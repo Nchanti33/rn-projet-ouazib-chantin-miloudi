@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { CATEGORY_META } from '@/data/habit-categories';
-import { goBack } from '@/lib/navigation';
+import { useCloseScreen } from '@/components/pop-screen';
 import {
   XP_BY_DIFFICULTY,
   type HabitCategory,
@@ -28,11 +28,14 @@ type Props = {
   title: string;
   submitLabel: string;
   initialValue?: HabitInput;
+  /** Shows a back arrow calling this instead of the close button (leaves the screen). */
+  onBack?: () => void;
   /** Throws on failure: the error message is shown in the form. */
   onSubmit: (input: HabitInput) => Promise<void>;
 };
 
-export function HabitForm({ title, submitLabel, initialValue, onSubmit }: Props) {
+export function HabitForm({ title, submitLabel, initialValue, onBack, onSubmit }: Props) {
+  const close = useCloseScreen();
   const [name, setName] = useState(initialValue?.name ?? '');
   const [description, setDescription] = useState(initialValue?.description ?? '');
   const [category, setCategory] = useState<HabitCategory>(initialValue?.category ?? 'lifestyle');
@@ -74,8 +77,12 @@ export function HabitForm({ title, submitLabel, initialValue, onSubmit }: Props)
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.topBar}>
-            <Pressable style={styles.iconBtn} onPress={goBack}>
-              <Ionicons name="close" size={20} color="#F1F1F1" />
+            <Pressable
+              style={styles.iconBtn}
+              onPress={onBack ?? close}
+              accessibilityLabel={onBack ? 'Back' : 'Close'}
+            >
+              <Ionicons name={onBack ? 'arrow-back' : 'close'} size={20} color="#F1F1F1" />
             </Pressable>
             <Text style={styles.title}>{title}</Text>
             <View style={styles.iconBtnPlaceholder} />

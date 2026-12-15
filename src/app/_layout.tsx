@@ -1,6 +1,5 @@
 import { DarkTheme, ThemeProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { Platform } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider } from '@/contexts/auth-context';
@@ -32,16 +31,19 @@ export default function RootLayout() {
                   <Stack.Screen
                     name="habits/[id]"
                     options={{
-                      // Native bottom sheet; the web draws its own over the previous screen
-                      presentation: Platform.OS === 'web' ? 'transparentModal' : 'formSheet',
-                      animation: Platform.OS === 'web' ? 'none' : undefined,
-                      sheetAllowedDetents: [0.75, 1],
-                      sheetGrabberVisible: true,
-                      sheetCornerRadius: 24,
+                      // The sheet draws and animates itself (spring) over the previous screen,
+                      // the same way on every platform: see components/bottom-sheet.tsx
+                      presentation: 'transparentModal',
+                      animation: 'none',
+                      gestureEnabled: false,
                     }}
                   />
                   <Stack.Screen name="settings" />
-                  <Stack.Screen name="habits/new" />
+                  {/* Unfolds from the "New" button by itself: see components/pop-screen.tsx */}
+                  <Stack.Screen
+                    name="habits/new"
+                    options={{ presentation: 'transparentModal', animation: 'none' }}
+                  />
                   {/* These can open above the quest sheet, so they must be modals too */}
                   <Stack.Screen name="habits/edit/[id]" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="auth/login" options={{ presentation: 'modal' }} />

@@ -1,5 +1,20 @@
+import type { Completion } from '@/models/completion';
+import type { HabitCategory } from '@/models/habit';
 import type { Obstacle } from '@/models/onboarding';
-import type { StatKey } from '@/models/stats';
+import type { PendingPractice } from '@/services/onboarding-service';
+import { STAT_KEYS, type StatKey } from '@/models/stats';
+
+/** Reward of the practice quest of the onboarding. */
+export const PRACTICE_XP = 50;
+export const PRACTICE_POINTS = 4;
+
+/** Category the practice quest is filed under in the journal. */
+const PRACTICE_CATEGORY: Record<StatKey, HabitCategory> = {
+  strength: 'strength',
+  agility: 'cardio',
+  endurance: 'cardio',
+  flexibility: 'flexibility',
+};
 
 type FocusChoice = { goal: string; heroClass: string; heroText: string; demoQuest: string };
 
@@ -59,3 +74,50 @@ export const DAILY_GOALS = [
   { value: 2, label: '2 quests a day', hint: 'A steady pace' },
   { value: 3, label: '3 quests a day', hint: 'For the determined' },
 ];
+
+/** Points of the chosen attribute over the 6 days before today: a steady climb. */
+const DEMO_TREND = [1, 1, 2, 2, 3, 3];
+/** A few points in the other attributes too, so the chart isn't a single line. */
+const DEMO_SIDE_POINTS = [0, 1, 0, 1, 1, 0];
+
+/**
+ * Fake week of quests for the onboarding preview of the progress chart: it climbs every day
+ * and ends today with the practice quest the user just completed.
+ */
+export function buildDemoCompletions(focus: StatKey, todayPoints: number, now = new Date()): Completion[] {
+  const others = STAT_KEYS.filter((k) => k !== focus);
+  const day = (back: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - back);
+    return d.toISOString();
+  };
+  const completion = (i: number, back: number, statGains: Completion['statGains']): Completion => ({
+    id: `demo-${i}`,
+    userId: 'demo',
+    username: 'You',
+    habitId: 'demo',
+    habitName: FOCUS_CHOICES[focus].demoQuest,
+    habitCategory: 'lifestyle',
+    xpEarned: PRACTICE_XP,
+    statGains,
+    completedAt: day(back),
+  });
+
+  const past = DEMO_TREND.map((points, i) => {
+    const back = DEMO_TREND.length - i;
+    const side = others[i % others.length];
+    return completion(i, back, { [focus]: points, [side]: DEMO_SIDE_POINTS[i] });
+  });
+  return [...past, completion(DEMO_TREND.length, 0, { [focus]: todayPoints })];
+}
+
+/** The practice quest the user just completed, as it will appear in their journal. */
+export function buildPracticeQuest(focus: StatKey, now = new Date()): PendingPractice {
+  return {
+    habitName: FOCUS_CHOICES[focus].demoQuest,
+    habitCategory: PRACTICE_CATEGORY[focus],
+    xpEarned: PRACTICE_XP,
+    statGains: { [focus]: PRACTICE_POINTS },
+    completedAt: now.toISOString(),
+  };
+}

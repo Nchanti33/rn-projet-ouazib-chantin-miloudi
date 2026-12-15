@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { CompletionRow } from '@/components/completion-row';
+import { StatProgressChart } from '@/components/stat-progress-chart';
 import { StatusMessage } from '@/components/status-message';
 import { useQuestLog } from '@/hooks/use-quest-log';
 import { MaxContentWidth } from '@/constants/theme';
@@ -12,8 +13,18 @@ import { MaxContentWidth } from '@/constants/theme';
 const NAV_BAR_HEIGHT = 72;
 
 export default function JournalScreen() {
-  const { state, sections, stats, refreshing, refresh, saveNote, remove, busyId, actionError } =
-    useQuestLog();
+  const {
+    state,
+    completions,
+    sections,
+    stats,
+    refreshing,
+    refresh,
+    saveNote,
+    remove,
+    busyId,
+    actionError,
+  } = useQuestLog();
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   if (state.status === 'loading') return <StatusMessage type="loading" />;
@@ -53,12 +64,6 @@ export default function JournalScreen() {
           </View>
         </View>
 
-        <View style={styles.statsRow}>
-          <Stat label="Quests" value={String(stats.count)} />
-          <Stat label="Today" value={String(stats.todayCount)} />
-          <Stat label="XP earned" value={String(stats.totalXp)} highlight />
-        </View>
-
         {actionError && (
           <View style={styles.errorBanner}>
             <Ionicons name="alert-circle-outline" size={16} color="#E74C3C" />
@@ -69,6 +74,17 @@ export default function JournalScreen() {
         <SectionList
           sections={sections}
           keyExtractor={(item) => item.id}
+          // Scrolls with the list, so the entries keep the whole screen once scrolled past
+          ListHeaderComponent={
+            <>
+              <View style={styles.statsRow}>
+                <Stat label="Quests" value={String(stats.count)} />
+                <Stat label="Today" value={String(stats.todayCount)} />
+                <Stat label="XP earned" value={String(stats.totalXp)} highlight />
+              </View>
+              {stats.count > 0 && <StatProgressChart completions={completions} />}
+            </>
+          }
           renderSectionHeader={({ section }) => (
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -149,7 +165,7 @@ const styles = StyleSheet.create({
   headerText: { flex: 1 },
   headerTitle: { fontSize: 20, fontWeight: '900', color: '#F1F1F1', letterSpacing: 2 },
   headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
-  statsRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 14 },
+  statsRow: { flexDirection: 'row', gap: 10, paddingTop: 6 },
   stat: {
     flex: 1,
     backgroundColor: '#161622',

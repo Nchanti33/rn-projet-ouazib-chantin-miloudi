@@ -53,5 +53,5 @@ export function useQuestLog() {
     [run, removeCompletion]
   );
 
-  return { state, sections, stats, refreshing, refresh, saveNote, remove, busyId, actionError };
+  return { state, completions, sections, stats, refreshing, refresh, saveNote, remove, busyId, actionError };
 }

@@ -61,8 +61,9 @@ export function FilterBar({ filters, onFiltersChange, onToggleFavorites }: Props
         {FILTER_CATEGORIES.map((cat) => {
           const isSelected = filters.category === cat.value;
           const catMeta = cat.value !== 'all' ? CATEGORY_META[cat.value as HabitCategory] : null;
+          // "All" has no category colour: it takes the app accent (white text stays readable)
           const chipBg = isSelected
-            ? (catMeta?.color ?? '#FFFFFF')
+            ? (catMeta?.color ?? '#F39C12')
             : 'rgba(255,255,255,0.07)';
           const chipBorder = isSelected
             ? 'transparent'

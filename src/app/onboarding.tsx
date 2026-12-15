@@ -12,6 +12,9 @@ import {
   RevealStep,
 } from '@/components/onboarding/steps';
 import { useAuthContext } from '@/contexts/auth-context';
+import { useCompletionsContext } from '@/contexts/completions-context';
+import { buildPracticeQuest } from '@/data/onboarding';
+import { savePendingPractice } from '@/services/onboarding-service';
 import { useOnboardingContext } from '@/contexts/onboarding-context';
 import { useOnboardingFlow } from '@/hooks/use-onboarding-flow';
 import { useReminder } from '@/hooks/use-reminder';
@@ -21,6 +24,7 @@ import { describeReminder } from '@/models/reminder';
 export default function OnboardingScreen() {
   const { authState } = useAuthContext();
   const { finish } = useOnboardingContext();
+  const { refresh: refreshJournal } = useCompletionsContext();
   const { step, index, answers, demoDone, canContinue, answer, next, back } = useOnboardingFlow();
 
   const { supported, settings, busy, blocked, update } = useReminder();
@@ -40,6 +44,12 @@ export default function OnboardingScreen() {
 
   const leave = (createAccount: boolean) => {
     finish(isLast && isComplete(answers) ? answers : undefined);
+    // The practice quest counts: it goes to the journal now, or once an account exists
+    if (demoDone && answers.focus) {
+      savePendingPractice(buildPracticeQuest(answers.focus))
+        .then(refreshJournal)
+        .catch(() => {});
+    }
     router.dismissTo('/');
     if (createAccount) router.push('/auth/register');
   };

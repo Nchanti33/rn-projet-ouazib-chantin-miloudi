@@ -1,17 +1,22 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { ChoiceCard } from '@/components/onboarding/choice-card';
 import { Reveal } from '@/components/onboarding/reveal';
 import { StatFillRow } from '@/components/stat-fill-row';
-import { DAILY_GOALS, FOCUS_CHOICES, OBSTACLES } from '@/data/onboarding';
+import { StatProgressChart } from '@/components/stat-progress-chart';
+import {
+  DAILY_GOALS,
+  FOCUS_CHOICES,
+  OBSTACLES,
+  PRACTICE_POINTS as DEMO_POINTS,
+  PRACTICE_XP as DEMO_XP,
+  buildDemoCompletions,
+} from '@/data/onboarding';
 import { useCountUp } from '@/hooks/use-count-up';
 import type { Obstacle, OnboardingAnswers } from '@/models/onboarding';
 import { STAT_KEYS, STAT_META, type StatKey } from '@/models/stats';
-
-const DEMO_XP = 50;
-const DEMO_POINTS = 4;
 
 type QuestionProps = {
   answers: Partial<OnboardingAnswers>;
@@ -106,7 +111,21 @@ export function DemoStep({ focus, done }: { focus: StatKey; done: boolean }) {
           </Text>
         )}
       </Reveal>
+      {done && <ProgressPreview focus={focus} />}
     </StepLayout>
+  );
+}
+
+/** What the journal chart will look like after a week of quests, ending with today's one. */
+function ProgressPreview({ focus }: { focus: StatKey }) {
+  // Built once: the chart must not redraw at every render of the step
+  const [completions] = useState(() => buildDemoCompletions(focus, DEMO_POINTS));
+  return (
+    <Reveal delay={700} style={styles.preview}>
+      <Text style={styles.previewTitle}>Keep going and watch your {STAT_META[focus].label} climb</Text>
+      <Text style={styles.previewHint}>A preview of your journal after one week. Tap the points.</Text>
+      <StatProgressChart completions={completions} initialFocus={focus} periods={['day']} />
+    </Reveal>
   );
 }
 
@@ -223,6 +242,9 @@ const styles = StyleSheet.create({
   questRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   questName: { flex: 1, fontSize: 18, fontWeight: '800', color: '#F1F1F1' },
   reward: { gap: 16 },
+  preview: { marginTop: 12, gap: 4 },
+  previewTitle: { fontSize: 17, fontWeight: '800', color: '#F1F1F1' },
+  previewHint: { fontSize: 13, color: '#A0A5BA' },
   xp: {
     fontSize: 40,
     fontWeight: '900',

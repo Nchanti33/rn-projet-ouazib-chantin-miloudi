@@ -3,9 +3,11 @@ import { FlatList, Platform, Pressable, StyleSheet, Text, View, useWindowDimensi
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { FilterBar } from '@/components/filter-bar';
 import { HabitCard } from '@/components/habit-card';
+import { tapHaptic } from '@/lib/haptics';
 import { StatusMessage } from '@/components/status-message';
 import { useAuthContext } from '@/contexts/auth-context';
 import { useCustomHabitsContext } from '@/contexts/custom-habits-context';
@@ -85,15 +87,7 @@ function CatalogueView({ habits, numColumns, focusLabel }: CatalogueProps) {
               {filteredItems.length} quests available{focusLabel ? ` · ${focusLabel} first` : ''}
             </Text>
           </View>
-          <Pressable
-            style={({ pressed }) => [styles.createBtn, pressed && { opacity: 0.8 }]}
-            onPress={handleCreate}
-            accessibilityRole="button"
-            accessibilityLabel="Create a quest"
-          >
-            <Ionicons name="add" size={18} color="#000" />
-            <Text style={styles.createBtnText}>New</Text>
-          </Pressable>
+          <NewButton onPress={handleCreate} />
         </View>
 
         <FilterBar
@@ -118,6 +112,37 @@ function CatalogueView({ habits, numColumns, focusLabel }: CatalogueProps) {
         />
       </View>
     </SafeAreaView>
+  );
+}
+
+/** "New" button: squashes under the finger, its "+" spins, then the new-quest screen unfolds from it. */
+function NewButton({ onPress }: { onPress: () => void }) {
+  const press = useSharedValue(0);
+
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: 1 - press.get() * 0.1 }] }));
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${press.get() * 90}deg` }] }));
+
+  const springTo = (value: number) => press.set(withSpring(value, { damping: 12, stiffness: 320 }));
+
+  return (
+    <Pressable
+      style={styles.createBtnSlot}
+      onPressIn={() => springTo(1)}
+      onPressOut={() => springTo(0)}
+      onPress={() => {
+        tapHaptic();
+        onPress();
+      }}
+      accessibilityRole="button"
+      accessibilityLabel="Create a quest"
+    >
+      <Animated.View style={[styles.createBtn, style]}>
+        <Animated.View style={iconStyle}>
+          <Ionicons name="add" size={18} color="#000" />
+        </Animated.View>
+        <Text style={styles.createBtnText}>New</Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 
@@ -156,8 +181,8 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  createBtnSlot: { marginLeft: 'auto' },
   createBtn: {
-    marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
