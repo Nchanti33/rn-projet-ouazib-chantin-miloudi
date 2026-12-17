@@ -201,16 +201,12 @@ Reminders use native notifications: they work in Expo Go or a development build,
 
 ### Deploying the web version (GitHub Pages)
 
-The web app is exported as a static single-page app and published on the `gh-pages` branch:
+The web version is deployed automatically: at every push on `main`, the GitHub Action [`deploy-web.yml`](.github/workflows/deploy-web.yml) builds the app and publishes it on GitHub Pages, so the site always matches the last commit. It can also be started by hand from the repo's **Actions** tab (*Run workflow*).
 
-```bash
-npm run deploy
-```
-
-- `predeploy` runs `expo export -p web` (output in `dist/`), then copies `index.html` to `404.html`: GitHub Pages serves that file for unknown paths, so a deep link such as `/habits/new` or a page refresh still loads the app, and Expo Router shows the right screen.
-- `deploy` runs [`scripts/deploy-web.sh`](scripts/deploy-web.sh): it force-pushes the content of `dist/` as the only commit of the `gh-pages` branch. It adds a `.nojekyll` file, because Expo's generated folders start with `_` (`_expo/`), which Jekyll would drop, and it keeps `dist/assets/node_modules/` (images and icon fonts), which the `gh-pages` npm package leaves out.
+- The build is `npm run build:web`: `expo export -p web` (static single-page app in `dist/`), then a copy of `index.html` as `404.html`. GitHub Pages serves that file for unknown paths, so a deep link such as `/habits/new` or a page refresh still loads the app, and Expo Router shows the right screen.
 - The site lives under the repo name, so `app.json` sets `experiments.baseUrl` to `/rn-projet-ouazib-chantin-miloudi`: every script and asset URL gets that prefix.
-- One-time setup: in the repo's **Settings → Pages**, choose *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`. In Firebase Console → Authentication → Settings → **Authorized domains**, add `nchanti33.github.io` so sign-in works on the deployed site.
+- To check the production build locally: `npm run build:web`, then serve `dist/` under that same sub-path.
+- One-time setup: in the repo's **Settings → Pages**, *Source* is **GitHub Actions**. In Firebase Console → Authentication → Settings → **Authorized domains**, add `nchanti33.github.io` so sign-in works on the deployed site.
 
 ### Using your own Firebase project (optional)
 1. Replace the values in `.env` with your project's config (the variable names are listed in [`.env.example`](.env.example))
