@@ -211,12 +211,13 @@ Reminders use native notifications: they work in Expo Go or a development build,
 
 ### Screenshots
 
-| Screen        | Web                                       | Mobile                                       |
-|---------------|-------------------------------------------|----------------------------------------------|
-| Quest Board   | ![](docs/screenshots/board-web.png)       | ![](docs/screenshots/board-mobile.png)       |
-| Quest detail  | ![](docs/screenshots/detail-web.png)      | ![](docs/screenshots/detail-mobile.png)      |
-| Quest Journal | ![](docs/screenshots/journal-web.png)     | ![](docs/screenshots/journal-mobile.png)     |
-| Profile       | ![](docs/screenshots/profile-web.png)     | ![](docs/screenshots/profile-mobile.png)     |
+| Screen        | Web                                             |
+|---------------|-------------------------------------------------|
+| Quest Board   | ![](docs/screenshots/board-web.png)             |
+| New Quest     | ![](docs/screenshots/new-quest-web.png)         |
+| Quest Journal | ![](docs/screenshots/journal-web.png)           |
+| Profile       | ![](docs/screenshots/profile-web.png)           |
+| Leaderboard   | ![](docs/screenshots/leaderboard-web.png)       |
 
 ### Onboarding
 - Shown on the first launch, before any account is needed. The answers are saved on the device.
@@ -225,26 +226,41 @@ Reminders use native notifications: they work in Expo Go or a development build,
 - The user picks a daily goal (1–3 quests a day) and can turn on a **reminder**, choosing its time and days right there.
 
 ### Part A — Quest Board & Favorites (CRUD)
-- The Quest Board lists the quests you created. Those that train the attribute chosen in the onboarding come first.
-- Tap a quest to open its detail in a bottom sheet. It doesn't scroll or resize: everything fits, and a long description is cut to one line. Tap it to read the whole text in a popup.
+
+![Quest Board](docs/screenshots/board-web.png)
+
+- The Quest Board lists all your quests. Quests that train the attribute chosen during onboarding appear first (e.g. Strength quests bubble up for a Warrior).
+- Each card shows the category tag, the quest name, a short description, and its XP reward (e.g. *100 squats — +200 XP*).
+- Filter by category (Strength, Cardio, Flexibility, Mindfulness, Learning, Lifestyle), by favorites (heart icon), or search by name.
+- Tap a quest to open its detail in a bottom sheet. Long descriptions are truncated to one line — tap to expand in a popup.
 - Toggle the heart icon to add/remove from favorites, and write a note on a favorite from the Profile tab.
-- Filter by category, by favorites, or search by name.
-- Completing a quest opens an animated celebration (confetti, XP, stat bars, vibration).
+- Completing a quest opens an animated celebration (confetti, XP count-up, stat bars, haptic vibration).
 
 ### Part B — Profile (CRUD)
-- Register / sign in with Firebase Auth
-- Profile shows avatar, current level, XP progress bar
-- Edit bio saved to Firestore profiles collection
-- Delete account clears Firestore profile
+
+![Profile](docs/screenshots/profile-web.png)
+
+- Register / sign in with Firebase Auth (email + password). Login and register screens are part of this section.
+- The Profile tab shows the user's avatar (initial letter), username, email, current level badge (e.g. **LVL 1**), total XP, and an XP progress bar toward the next level (500 XP per level).
+- **Character Stats** section displays five attribute bars — Strength, Stamina, Flexibility, Mind, Intelligence — updated in real time as quests are completed.
+- **Quest Journal** summary shows the total quests completed, today's count vs. the daily goal (e.g. *2/1*), and the last quest completed with its XP.
+- **Bio** is editable inline and saved to the `profiles` Firestore collection.
+- **Saved Quests** lists the user's favorites with their notes.
+- Settings (gear icon) leads to reminder configuration. Sign out button is also accessible from the profile header.
+- Delete account clears the Firestore profile.
 
 ### Part C — Quest Journal (shared Context + SectionList + CRUD C)
+
+![Quest Journal](docs/screenshots/journal-web.png)
 
 **Shared state — `CompletionsContext`** (`src/contexts/completions-context.tsx`)
 - Holds the signed-in user's completions and is used by **three screens**: the quest detail (`habits/[id]`, creates a completion), the Journal tab (reads, edits, deletes) and the Profile tab (quest count, today's count, last quest).
 - It resets when the user signs in, signs out or switches account, so a user never sees another user's data.
 
 **Grouped screen — `SectionList`** (`src/app/(tabs)/journal.tsx`)
-- Completions are grouped into *Today / Yesterday / This Week / Earlier*, each section showing its total XP.
+- The header shows three live counters: total quests completed, quests done today, and total XP earned.
+- A **Stat Progress chart** sits above the list, filterable by stat (All, STR, STA, FLX, MND, INT) and by period (Day / Week / Month). Each stat is a colored line so the user can track their growth over time.
+- Below the chart, completions are grouped into *Today / Yesterday / This Week / Earlier*, each section showing its total XP.
 - The grouping logic lives in the **model** (`groupCompletionsByDate` in `src/models/completion.ts`), a pure function. The screen only renders what the `useQuestLog` hook returns.
 - Loading, error (with retry), empty list and guest states are handled. Pull-to-refresh is supported.
 
@@ -260,7 +276,12 @@ Reminders use native notifications: they work in Expo Go or a development build,
 - The callback is wrapped in `useCallback` so it only runs on focus, not on every render. The refresh keeps the current list on screen (no full-screen loader) and shows only the pull-to-refresh indicator.
 
 ### Part D — Custom quests (CRUD, `customHabits` collection)
-- **Create**: the "New" button starts from a blank quest, from one of 17 built-in **templates** (at least two per attribute, those that train your chosen attribute first), or from an exercise of the **Wger API**. Each card shows its XP and stat points.
+
+![New Quest](docs/screenshots/new-quest-web.png)
+
+- **Create**: the "+ New" button on the Quest Board lets you start from a blank quest, pick one of 12+ built-in **templates** (at least two per attribute, those that train your chosen attribute first), or browse the **Wger exercise API**. Each template card shows its category icon, XP reward, stat gain, and estimated duration.
+  - Built-in templates include: *100 squats, 50 push-ups, Morning run, Full-body stretch, Meditate, Read 20 pages, Drink 2 L of water, No screens before bed, Take the stairs, Jump rope, Yoga session, Write 3 gratitudes* — covering all six categories.
+  - Picking a template pre-fills the creation form; everything stays editable before saving.
 - **Read**: the Quest Board and the detail screen read the user's own quests.
 - **Update / Delete**: from the "⋯" menu of the detail screen (owner only).
 
@@ -288,7 +309,9 @@ Reminders use native notifications: they work in Expo Go or a development build,
 
 ### Leaderboard
 
-The **Ranking** tab (`src/app/(tabs)/leaderboard.tsx`) lists the top 50 heroes ordered by XP (`orderBy('totalXp', 'desc')`), with their level and stats. The top 3 get a medal and your own row is highlighted. It refreshes on focus and with pull-to-refresh.
+![Leaderboard](docs/screenshots/leaderboard-web.png)
+
+The **Ranking** tab (`src/app/(tabs)/leaderboard.tsx`) lists the top 50 heroes ordered by XP (`orderBy('totalXp', 'desc')`), with their level and all five stat scores (STR, STA, FLX, MND, INT). The top 3 players get a trophy medal, and your own row is highlighted in orange so you always know your rank at a glance (e.g. *You are #4 of 11*). It refreshes on focus and with pull-to-refresh.
 
 ### Reminders
 
