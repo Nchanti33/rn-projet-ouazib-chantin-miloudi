@@ -40,7 +40,8 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "baseUrl": "/rn-projet-ouazib-chantin-miloudi"
     }
   }
 }
