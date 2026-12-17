@@ -1,15 +1,47 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
 import { StatusMessage } from '@/components/status-message';
 import { ReminderSchedule } from '@/components/reminder-schedule';
 import { useReminder } from '@/hooks/use-reminder';
+import { useProfile } from '@/hooks/use-profile';
+import { useAuthContext } from '@/contexts/auth-context';
 import { goBack } from '@/lib/navigation';
 import { describeReminder } from '@/models/reminder';
 
 export default function SettingsScreen() {
   const { supported, settings, loading, busy, blocked, error, update, sendTest } = useReminder();
+  const { remove: removeProfile } = useProfile();
+  const { signOut, authState } = useAuthContext();
+
+  const handleDeleteAccount = () => {
+    const confirmed =
+      Platform.OS === 'web'
+        ? window.confirm('This will permanently delete your profile and all your data. This cannot be undone.')
+        : false;
+
+    if (Platform.OS === 'web') {
+      if (confirmed) removeProfile().then(() => signOut());
+      return;
+    }
+
+    Alert.alert(
+      'Delete account',
+      'This will permanently delete your profile and all your data. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await removeProfile();
+            signOut();
+          },
+        },
+      ]
+    );
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -85,6 +117,12 @@ export default function SettingsScreen() {
             </Pressable>
           </>
         )}
+        {authState.status === 'authenticated' && (
+          <Pressable style={styles.deleteBtn} onPress={handleDeleteAccount}>
+            <Ionicons name="trash-outline" size={15} color="#E74C3C" />
+            <Text style={styles.deleteBtnText}>Delete account</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -138,4 +176,14 @@ const styles = StyleSheet.create({
   outlineText: { fontSize: 15, fontWeight: '700', color: '#F39C12' },
   error: { fontSize: 14, color: '#E74C3C' },
   pressed: { opacity: 0.6 },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    padding: 12,
+    marginTop: 8,
+  },
+  deleteBtnText: { fontSize: 13, color: '#E74C3C' },
 });

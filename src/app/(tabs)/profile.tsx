@@ -1,4 +1,4 @@
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +20,7 @@ const NAV_BAR_HEIGHT = 72;
 
 export default function ProfileScreen() {
   const { authState, signOut } = useAuthContext();
-  const { state: profileState, update, refresh: refreshProfile } = useProfile();
+  const { state: profileState, update, remove: removeProfile, refresh: refreshProfile } = useProfile();
   const { completions, refresh: refreshCompletions } = useCompletionsContext();
   const questStats = useMemo(() => getCompletionStats(completions), [completions]);
   const {
@@ -92,6 +92,34 @@ export default function ProfileScreen() {
   const handleSaveBio = async () => {
     await update({ bio });
     setEditing(false);
+  };
+
+  const handleDeleteAccount = () => {
+    const confirmed =
+      Platform.OS === 'web'
+        ? window.confirm('This will permanently delete your profile and all your data. This cannot be undone.')
+        : false;
+
+    if (Platform.OS === 'web') {
+      if (confirmed) removeProfile().then(() => signOut());
+      return;
+    }
+
+    Alert.alert(
+      'Delete account',
+      'This will permanently delete your profile and all your data. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            await removeProfile();
+            signOut();
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -231,6 +259,11 @@ export default function ProfileScreen() {
         <Pressable style={styles.replay} onPress={() => router.push('/onboarding')}>
           <Text style={styles.cancelText}>Replay the introduction</Text>
         </Pressable>
+
+        <Pressable style={styles.deleteBtn} onPress={handleDeleteAccount}>
+          <Ionicons name="trash-outline" size={15} color="#E74C3C" />
+          <Text style={styles.deleteBtnText}>Delete account</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -347,4 +380,13 @@ const styles = StyleSheet.create({
   emptyFavText: { fontSize: 13, color: '#4B5563', lineHeight: 20 },
   favError: { fontSize: 13, color: '#E74C3C' },
   replay: { alignSelf: 'center', padding: 12 },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    padding: 12,
+  },
+  deleteBtnText: { fontSize: 13, color: '#E74C3C' },
 });
