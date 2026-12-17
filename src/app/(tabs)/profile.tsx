@@ -12,8 +12,10 @@ import { useCompletionsContext } from '@/contexts/completions-context';
 import { useFavoritesContext } from '@/contexts/favorites-context';
 import { useOnboardingContext } from '@/contexts/onboarding-context';
 import { useProfile } from '@/hooks/use-profile';
+import { FOCUS_CHOICES } from '@/data/onboarding';
 import { getCompletionStats } from '@/models/completion';
 import { getLevel, getLevelProgress, getXpToNextLevel } from '@/models/user-profile';
+import { STAT_KEYS } from '@/models/stats';
 import { MaxContentWidth } from '@/constants/theme';
 
 const NAV_BAR_HEIGHT = 72;
@@ -23,6 +25,21 @@ export default function ProfileScreen() {
   const { state: profileState, update, remove: removeProfile, refresh: refreshProfile } = useProfile();
   const { completions, refresh: refreshCompletions } = useCompletionsContext();
   const questStats = useMemo(() => getCompletionStats(completions), [completions]);
+
+  const streak = useMemo(() => {
+    if (!completions.length) return 0;
+    const dates = new Set(completions.map((c) => c.completedAt.slice(0, 10)));
+    const today = new Date();
+    const todayStr = today.toISOString().slice(0, 10);
+    const cursor = new Date(today);
+    if (!dates.has(todayStr)) cursor.setDate(cursor.getDate() - 1);
+    let count = 0;
+    while (dates.has(cursor.toISOString().slice(0, 10))) {
+      count++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return count;
+  }, [completions]);
   const {
     state: favState,
     favorites,
@@ -135,6 +152,9 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.headerInfo}>
             <Text style={styles.username}>{profile.username}</Text>
+            {answers?.focus ? (
+              <Text style={styles.heroClass}>{FOCUS_CHOICES[answers.focus].heroClass}</Text>
+            ) : null}
             {authState.status === 'authenticated' && authState.user.email ? (
               <Text style={styles.email}>{authState.user.email}</Text>
             ) : null}
@@ -163,10 +183,18 @@ export default function ProfileScreen() {
             <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` as unknown as number }]} />
           </View>
           <Text style={styles.xpSubtext}>{xpToNext} XP to level {level + 1}</Text>
+          {streak > 0 && (
+            <Text style={styles.streak}>{streak} day streak</Text>
+          )}
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>CHARACTER STATS</Text>
+          <View style={styles.statHeader}>
+            <Text style={styles.sectionTitle}>CHARACTER STATS</Text>
+            <Text style={styles.statTotal}>
+              {STAT_KEYS.reduce((sum, k) => sum + profile.stats[k], 0)} pts total
+            </Text>
+          </View>
           <StatBars stats={profile.stats} />
         </View>
 
@@ -305,6 +333,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 24, fontWeight: '800', color: '#F39C12' },
   headerInfo: { flex: 1 },
   username: { fontSize: 18, fontWeight: '800', color: '#F1F1F1' },
+  heroClass: { fontSize: 11, fontWeight: '700', color: '#F39C12', letterSpacing: 1, textTransform: 'uppercase', marginTop: 1 },
   email: { fontSize: 12, color: '#6B7280', marginTop: 2 },
   logoutBtn: { padding: 8 },
   xpCard: {
@@ -334,6 +363,9 @@ const styles = StyleSheet.create({
   },
   progressFill: { height: '100%', backgroundColor: '#F39C12', borderRadius: 4 },
   xpSubtext: { fontSize: 11, color: '#6B7280' },
+  streak: { fontSize: 12, fontWeight: '700', color: '#F39C12' },
+  statHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  statTotal: { fontSize: 11, color: '#4B5563' },
   section: {
     backgroundColor: '#161622',
     borderRadius: 14,
