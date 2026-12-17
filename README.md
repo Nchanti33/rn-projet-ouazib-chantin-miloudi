@@ -4,7 +4,7 @@ A gamified habit tracker built with React Native / Expo. Create your own quests,
 
 **Subject:** an RPG habit tracker: real-life habits become quests, completing them grants XP and attribute points.  
 **Course:** React Native — Chris CHEVALIER  
-**Web version:** https://djamel-ouazib.github.io/rn-projet-ouazib-chantin-miloudi/
+**Web version:** https://nchanti33.github.io/rn-projet-ouazib-chantin-miloudi/
 
 ## Team & part owners
 
@@ -208,9 +208,9 @@ npm run deploy
 ```
 
 - `predeploy` runs `expo export -p web` (output in `dist/`), then copies `index.html` to `404.html`: GitHub Pages serves that file for unknown paths, so a deep link such as `/habits/new` or a page refresh still loads the app, and Expo Router shows the right screen.
-- `deploy` pushes `dist/` to the `gh-pages` branch with [`gh-pages`](https://www.npmjs.com/package/gh-pages). `--nojekyll` is required because Expo's generated folders start with `_` (`_expo/`), which Jekyll would drop.
+- `deploy` runs [`scripts/deploy-web.sh`](scripts/deploy-web.sh): it force-pushes the content of `dist/` as the only commit of the `gh-pages` branch. It adds a `.nojekyll` file, because Expo's generated folders start with `_` (`_expo/`), which Jekyll would drop, and it keeps `dist/assets/node_modules/` (images and icon fonts), which the `gh-pages` npm package leaves out.
 - The site lives under the repo name, so `app.json` sets `experiments.baseUrl` to `/rn-projet-ouazib-chantin-miloudi`: every script and asset URL gets that prefix.
-- One-time setup: in the repo's **Settings → Pages**, choose *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`. In Firebase Console → Authentication → Settings → **Authorized domains**, add `djamel-ouazib.github.io` so sign-in works on the deployed site.
+- One-time setup: in the repo's **Settings → Pages**, choose *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`. In Firebase Console → Authentication → Settings → **Authorized domains**, add `nchanti33.github.io` so sign-in works on the deployed site.
 
 ### Using your own Firebase project (optional)
 1. Replace the values in `.env` with your project's config (the variable names are listed in [`.env.example`](.env.example))
