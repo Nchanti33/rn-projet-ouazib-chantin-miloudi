@@ -11,8 +11,8 @@ A gamified habit tracker built with React Native / Expo. Create your own quests,
 | Member          | GitHub                                                    | Part owned                        |
 |-----------------|-----------------------------------------------------------|-----------------------------------|
 | Djamel Ouazib   | [@djamel-ouazib](https://github.com/djamel-ouazib)        | A · Catalogue (+ D · Custom quests) |
-| Youcef Miloudi  | [@Miloudi-Youssef](https://github.com/Miloudi-Youssef)    | B · Navigation & account          |
-| Noah Chantin    | [@Nchanti33](https://github.com/Nchanti33)                | C · Shared data (Quest Journal)   |
+| Youcef Miloudi  | [@Miloudi-Youssef](https://github.com/Miloudi-Youssef)    | B · Navigation & account · Login / Register |
+| Noah Chantin    | [@Nchanti33](https://github.com/Nchanti33)                | C · Shared data (Quest Journal) · Firebase Auth |
 
 ---
 
